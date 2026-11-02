@@ -40,3 +40,28 @@ test('Android download page and About: version, certificate, source and contact'
   assert.ok(page.includes('https://github.com/Anonaconda-CodeLab/still-point/releases/latest'));
   assert.ok(h.includes(`android.html?v=${v}`) && h.includes('mailto:hello@anonacondacodelab.com') && h.includes('github.com/Anonaconda-CodeLab/still-point'));
 });
+
+test('web version points to the Android app; the Android app hides those links', async () => {
+  const { readFileSync } = await import('node:fs');
+  const h = distHtml(), css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const home = h.slice(h.indexOf('id="scrToday"'), h.indexOf('</section>', h.indexOf('id="scrToday"')));
+  assert.ok(home.includes('<p class="android-link web-only"><a href="/android.html">Also available as an Android app →</a></p>'), 'home-screen link');
+  assert.ok(home.indexOf('class="thanks"') < home.indexOf('android-link'), 'under the thank-you line');
+  assert.match(h, /Source code<\/a><a class="btn web-only" href="\/android\.html">Android app<\/a>/, 'About: next to Source code');
+  assert.match(css, /\.native \.web-only\{display:none\}/, 'hidden in the Android app');
+  assert.match(css, /html:not\(\.native\) \.native-only\{display:none\}/, 'Android-only buttons hidden on the web, whatever their own display');
+  for (const m of h.matchAll(/<a\b[^>]*android\.html[^>]*>/g)) assert.ok(!/target=/.test(m[0]), 'same tab');
+});
+
+test('donation: new thank-you line, and a gentle card at 20, 50 and 100 uses', () => {
+  const h = distHtml(), line = 'No ads, no tracking. If you find this app useful, please consider';
+  const home = h.slice(h.indexOf('id="scrToday"'), h.indexOf('</section>', h.indexOf('id="scrToday"')));
+  assert.ok(home.includes(`<p class="thanks">${line} <a href="https://ko-fi.com/anonacondacodelab" rel="noopener noreferrer">making a small donation</a> to help fund development. Thank you!</p>`));
+  assert.ok(!h.includes("It's made by one person"), 'old line gone');
+  assert.match(home, /<div id="donateCard" class="card donate" hidden>/, 'card on the home screen, hidden until a milestone');
+  assert.ok(home.includes(`${line} making a small donation to help fund development. Thank you!`));
+  assert.ok(h.includes("const SUP_KEY = 'stillpoint.support', DONATE_AT = [20, 50, 100];"));
+  // a use: a saved reading, or a breathing session completed (a minute or more)
+  assert.match(h, /S\.pending = null; countUse\(\);/);
+  assert.match(h, /if \(complete && el >= 60\) countUse\(\);/);
+});

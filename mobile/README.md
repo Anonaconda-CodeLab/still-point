@@ -16,7 +16,8 @@ The app has **no internet permission** (it is removed in the manifest and the bu
 ## Building
 
 GitHub builds the APK on every change (`.github/workflows/android.yml`) and publishes it as the `android-test`
-pre-release. To build locally you need Node 22, JDK 21 and the Android SDK:
+pre-release, after the owner approves the signing step. To build locally you need Node 22, JDK 21 and the Android
+SDK. From the repository's top folder:
 
 ```
 node build.mjs
@@ -26,13 +27,13 @@ cd android && ./gradlew assembleRelease
 
 Release signing reads `RELEASE_KEYSTORE`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`
 from the environment. Without them the release APK is unsigned, and Android will not install an unsigned APK. To sign
-your own build, make a key once and point the build at it:
+your own build, make a key once and point the build at it (again from the repository's top folder):
 
 ```
 keytool -genkeypair -v -keystore my-release.jks -alias mykey -keyalg RSA -keysize 4096 -validity 10000
 export RELEASE_KEYSTORE=$PWD/my-release.jks RELEASE_KEY_ALIAS=mykey
 export RELEASE_KEYSTORE_PASSWORD=... RELEASE_KEY_PASSWORD=...
-cd android && ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
+cd mobile/android && ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
 ```
 
 A build signed with your own key cannot install over the official app (Android checks the signature). Save your
@@ -40,7 +41,10 @@ history to a file first (Settings → Save all to file), uninstall the official 
 
 ## Releases
 
-Running the *Android APK* workflow by hand with **release** ticked (it creates the tag `v<version>` from
-`package.json`), or pushing such a tag, builds the APK, checks that it has no internet permission and that it is signed
-with the published key (`certSha256` in `../build.mjs`), and publishes a GitHub release with the APK, its SHA-256
-checksum and the changelog entry. The source code of that exact version is attached to every release by GitHub.
+Releases are made by running the *Android APK* workflow by hand on `main` with **release** ticked; it creates the tag
+`v<version>` from `package.json` itself (pushing a tag does nothing). The workflow has three jobs: `build` makes an
+unsigned APK without access to the key or a write token; `sign` signs it in the protected `signing` environment (each
+run waits for the owner's approval), then checks that it has no internet permission and that it is signed with the
+published key (`certSha256` in `../build.mjs`); `publish` creates the GitHub release with the APK, its SHA-256
+checksum and the changelog entry. Running it by hand on another branch (such as `test`) publishes the
+`android-preview` pre-release instead. The source code of that exact version is attached to every release by GitHub.

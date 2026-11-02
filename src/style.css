@@ -333,5 +333,11 @@ a.btn:not(.coffee){color:var(--fg)}
 .save-bar{position:sticky;bottom:0;z-index:15;margin:14px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -10px 24px -16px rgba(0,0,0,.35)}
 .save-bar .acts-row{justify-content:center}
 .save-note{font-size:13px;font-weight:600;color:var(--muted)}
-/* Android app only (Check for updates) */
-.native-only{display:none} .native .native-only{display:revert}
+/* Android app only (Check for updates) / web version only (Android app links) */
+html:not(.native) .native-only{display:none}   /* the Android app only (beats a.btn's display) */
+.native .web-only{display:none}   /* the web version only: hidden in the Android app */
+.android-link{font-size:14px;line-height:1.5;margin:0 4px 6px;text-align:center}
+.android-link a{color:var(--muted);text-underline-offset:3px}
+.donate{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.donate p{margin:0}
+.donate .acts{display:flex;gap:8px;flex-wrap:wrap}

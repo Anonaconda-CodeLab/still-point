@@ -3,6 +3,7 @@ package com.anonacondacodelab.stillpoint;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
@@ -67,11 +68,16 @@ public class AppPlugin extends Plugin {
         if (call == null) return;
         JSObject r = new JSObject();
         Uri uri = result.getData() != null ? result.getData().getData() : null;
-        r.put("uri", result.getResultCode() == Activity.RESULT_OK && uri != null ? uri.toString() : "");
+        boolean ok = result.getResultCode() == Activity.RESULT_OK && uri != null;
+        saveTarget = ok && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) ? uri : null;   // the only place writeChunk may write
+        r.put("uri", ok ? uri.toString() : "");
         call.resolve(r);
     }
 
-    private OutputStream openFile;
+    private OutputStream openFile;   // stays open from the first piece to the last, so every storage provider works
+    /* The place the person just chose in the save screen. writeChunk writes there and nowhere else, once: even code
+       injected into the page (nothing from a file can become code, but just in case) couldn't write over other files. */
+    private Uri saveTarget;
 
     @PluginMethod
     public void writeChunk(PluginCall call) {
@@ -79,8 +85,11 @@ public class AppPlugin extends Plugin {
         boolean first = Boolean.TRUE.equals(call.getBoolean("first", false)), last = Boolean.TRUE.equals(call.getBoolean("last", false));
         try {
             if (first) {
-                if (openFile != null) { try { openFile.close(); } catch (Exception ignored) {} }
-                openFile = getContext().getContentResolver().openOutputStream(Uri.parse(u), "wt");
+                if (openFile != null) { try { openFile.close(); } catch (Exception ignored) {} openFile = null; }
+                Uri target = saveTarget;
+                saveTarget = null;   // one file per choice
+                if (target == null || !target.toString().equals(u)) throw new Exception("not the place chosen in the save screen");
+                openFile = getContext().getContentResolver().openOutputStream(target, "wt");
             }
             if (openFile == null) throw new Exception("could not open the file");
             openFile.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));

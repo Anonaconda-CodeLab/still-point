@@ -272,12 +272,30 @@ function renderToday() {
   if (recap) { wk.outerHTML = recap.replace('<div class="card week"', '<div id="weekCard" class="card week"'); const w2 = $('#weekCard'); w2.insertAdjacentHTML('beforeend', '<div class="acts-row"><button class="btn" id="btnWeekSeen">Got it</button></div>'); $('#btnWeekSeen').onclick = () => { patchSettings({ weekSeen: dayKey(lastW) }); w2.hidden = true; }; }
   else wk.hidden = true;
   $('#installCard').hidden = !S.installEvt || getSettings().installLater > Date.now();
+  donateNote();
   const card = $('#todayResult');
   if (todays.length) {
     card.innerHTML = `<div class="dev-name">Today</div><ul class="past">${todays.slice().reverse().map(r => `<li><button class="li-btn" data-id="${esc(r.id)}"><span class="meta"><b>${typeLabel(r)}</b><span>${esc(when(r.t).split(' · ')[1])} · ${POS[r.pos]} · ${f0(r.m.hr)} bpm</span></span><span class="val">${r.m.score ?? '—'}<small>SCORE</small></span></button></li>`).join('')}</ul>`;
     card.hidden = false;
     for (const x of card.querySelectorAll('.li-btn')) x.onclick = () => { S.resultBack = 'scrToday'; openResult(x.dataset.id); };
   } else card.hidden = true;
+}
+/* gentle donation request (same as the studio's other apps): a saved reading or a completed breathing session counts
+   as one use. At 20, 50 and 100 uses a card appears on the home screen; "Not now" hides it until the next milestone,
+   and after Ko-fi is tapped it never appears again. */
+const SUP_KEY = 'stillpoint.support', DONATE_AT = [20, 50, 100];
+const getSup = () => { try { return JSON.parse(localStorage.getItem(SUP_KEY) || '{}') || {}; } catch (e) { return {}; } };
+const putSup = p => { try { localStorage.setItem(SUP_KEY, JSON.stringify(Object.assign(getSup(), p))); } catch (e) {} };
+function countUse() { putSup({ uses: (+getSup().uses || 0) + 1 }); }
+function donateNote() {
+  const c = $('#donateCard'); if (!c) return;
+  const s = getSup(), n = +s.uses || 0, m = DONATE_AT.filter(x => n >= x).pop() || 0;
+  c.hidden = !!s.donateDone || !m || (+s.donateSeen || 0) >= m;
+  if (!c.hidden) { $('#donateN').textContent = n; c.dataset.m = m; }
+}
+if ($('#donateCard')) {
+  $('#btnDonate').addEventListener('click', () => { putSup({ donateDone: true }); $('#donateCard').hidden = true; });
+  $('#btnDonateLater').onclick = () => { putSup({ donateSeen: +$('#donateCard').dataset.m }); $('#donateCard').hidden = true; };
 }
 for (const c of document.querySelectorAll('#choices .choice')) c.onclick = () => {
   if (!acked()) return show('scrAck');
@@ -614,7 +632,7 @@ const resBack = () => show(S.resultBack || 'scrToday');
 $('#btnResSave').onclick = async () => {
   const r = S.pending; if (!r) return;
   try { await idb('readings', 'readwrite', s => s.put(r)); } catch (e) { toast('The reading could not be saved on this device: ' + (e && e.message || e), 7000); return; }
-  S.pending = null; await loadAll(); toast('Saved to your history.'); openResult(r.id);
+  S.pending = null; countUse(); await loadAll(); toast('Saved to your history.'); openResult(r.id);
 };
 $('#btnResDiscard').onclick = function () {
   if (!this.dataset.arm) { this.dataset.arm = 1; this.textContent = 'Tap again to discard'; setTimeout(() => { delete this.dataset.arm; this.textContent = 'Discard'; }, 3500); return; }
@@ -835,6 +853,7 @@ async function finishSession(complete) {
     const done = a.steps.filter(st => st.t1 <= el + 1).map(st => ({ pace: st.pace, t0: st.t0, t1: st.t1 }));
     const res = resonanceOf(C, done); sess.rows = res.rows.map(r => ({ pace: r.pace, amp: r.amp, cycles: r.cycles, hr: r.hr, rmssd: r.rmssd, artPct: r.artPct })); sess.best = done.length >= 3 ? res.best : null;
   }
+  if (complete && el >= 60) countUse();
   S.resultBack = null; S.pendingSess = el >= 60 ? sess : null; openSession(sess, el < 60, true);
 }
 function sessionHtml(x, unsaved) {
@@ -1025,21 +1044,36 @@ async function doInstall() { const e = S.installEvt; if (!e) return; e.prompt();
 $('#btnInstall').onclick = doInstall; $('#btnInstall2').onclick = doInstall;
 $('#btnInstallLater').onclick = () => { patchSettings({ installLater: Date.now() + 14 * DAY }); $('#installCard').hidden = true; };
 
-/* Elite HRV import: a .zip export, or the .txt files inside it (one per reading) */
+/* Elite HRV import: a .zip export, or the .txt files inside it (one per reading). Unpacking is capped, so a crafted zip
+   can't expand to gigabytes: an entry over ZIP_ENTRY_MAX (declared or actual) is skipped, and unpacking stops once
+   ZIP_TOTAL_MAX has been unpacked in total. A real reading's file is a few kilobytes. */
+const ZIP_ENTRY_MAX = 20e6, ZIP_TOTAL_MAX = 50e6;
+async function inflateCapped(data, max) {
+  const rd = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let size = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    size += value.length; if (size > max) { rd.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size); let o = 0; for (const x of parts) { out.set(x, o); o += x.length; } return out;
+}
 async function unzipTexts(buf) {
   const v = new DataView(buf), u8 = new Uint8Array(buf), out = [], dec = new TextDecoder();
   let e = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
   if (e < 0) throw new Error('this doesn’t look like a zip file');
-  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
-  for (let k = 0; k < n && p + 46 <= u8.length; k++) {
+  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true), total = 0;
+  for (let k = 0; k < n && p + 46 <= u8.length && total < ZIP_TOTAL_MAX; k++) {
     if (v.getUint32(p, true) !== 0x02014b50) break;
-    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), usize = v.getUint32(p + 24, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
     const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
-    if (!/\.txt$/i.test(name) || /(^|\/)__MACOSX\//.test(name)) continue;
+    if (!/\.txt$/i.test(name) || /(^|\/)__MACOSX\//.test(name) || usize > ZIP_ENTRY_MAX || lo + 30 > u8.length) continue;
     const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = u8.subarray(start, start + csize);
-    let bytes; if (method === 0) bytes = data;
-    else if (method === 8 && typeof DecompressionStream !== 'undefined') bytes = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    const max = Math.min(ZIP_ENTRY_MAX, ZIP_TOTAL_MAX - total);
+    let bytes; if (method === 0) bytes = data.length <= max ? data : null;
+    else if (method === 8 && typeof DecompressionStream !== 'undefined') bytes = await inflateCapped(data, max);
     else continue;
+    if (!bytes) { if (max < ZIP_ENTRY_MAX) break; continue; }   // over the limit: skip the entry, or stop if the total is reached
+    total += bytes.length;
     out.push({ name: name.split('/').pop(), text: dec.decode(bytes) });
   }
   return out;
@@ -1098,7 +1132,9 @@ $('#btnExport2').onclick = () => $('#btnExport').click();
 function csvText() {
   const cols = ['kind', 'date', 'time', 'type', 'position', 'minutes', 'score', 'lnRMSSD', 'RMSSD_ms', 'SDNN_ms', 'heart_rate_bpm', 'breaths_per_min', 'signal', 'beats_left_out',
     'stand_peak_bpm', 'stand_rise_bpm', 'stand_settle_bpm', 'ratio_30_15', 'pace_per_min', 'pattern', 'swing_bpm', 'resonance_pace', 'tags', 'sleep_score', 'hours_slept', 'sleep_aids', 'strap'];
-  const n = (v, d = 1) => fin(v) ? v.toFixed(d) : '', q = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  /* q: CSV quoting. Text that a spreadsheet would read as a formula (=, +, - or @ first; a pattern name or sleep aid from an
+     imported file could be "=HYPERLINK(…)") gets a ' in front; plain numbers such as -2.5 are left as they are. */
+  const n = (v, d = 1) => fin(v) ? v.toFixed(d) : '', q = v => { if (/^[=+\-@]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const dt = t => { const d = new Date(t); return [`${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`, `${pad2(d.getHours())}:${pad2(d.getMinutes())}`]; };
   const rows = [cols.join(',')], items = [...S.readings.map(r => ({ t: r.t, r })), ...S.sessions.map(x => ({ t: x.t, x }))].sort((a, b) => a.t - b.t);
   for (const it of items) {
@@ -1122,7 +1158,7 @@ $('#btnCsv').onclick = $('#btnCsv2').onclick = () => {
 $('#btnImport').onclick = () => $('#histIn').click();
 const num = v => fin(v) ? v : null, str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').slice(0, n) : '';
 function cleanReadingIn(r) {
-  if (!r || typeof r !== 'object' || !Array.isArray(r.rr) || !POS[r.pos] || !num(r.t) || !(r.len >= 30 && r.len <= 900)) return null;
+  if (!r || typeof r !== 'object' || !Array.isArray(r.rr) || !Object.prototype.hasOwnProperty.call(POS, r.pos) || !num(r.t) || !(r.len >= 30 && r.len <= 900)) return null;
   const rr = r.rr.slice(0, 4000).filter(p => Array.isArray(p) && fin(p[0]) && fin(p[1]) && Math.abs(p[0]) < 1e4 && p[1] < 3000).map(p => [+p[0], +p[1]]);
   const o = computeReading({ id: str(r.id, 40) || 'r' + r.t, t: r.t, type: r.type === 'spot' ? 'spot' : 'morning', pos: r.pos, len: r.len, settle: num(r.settle) ?? SETTLE, standAt: num(r.standAt), rr });
   if (Array.isArray(r.tags)) o.tags = r.tags.filter(k => TAG_LABEL[k]);

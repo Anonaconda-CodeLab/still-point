@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.2
+- The web version points to the Android app: a quiet "Also available as an Android app →" link at the bottom of the
+  home screen, and an **Android app** button in Settings → About (neither shows in the Android app itself).
+  **Check for updates** in About now shows only in the Android app, as intended.
+- New thank-you line: "No ads, no tracking. If you find this app useful, please consider making a small donation to
+  help fund development. Thank you!" After 20, 50 and 100 saved readings and completed breathing sessions, a small
+  card on the home screen asks the same; **Not now** hides it until the next milestone, and it never appears again
+  after Ko-fi is tapped.
+- Imports and exports are more careful: a name in the spreadsheet (CSV) export can no longer act as a spreadsheet
+  formula, an imported reading must have one of the app's own positions, and an Elite HRV zip is unpacked only up to
+  a sensible size.
+- Release and Android hardening from a security review: signing in a separate, approval-gated step; unused file
+  sharing removed; saving writes only to the place you chose; the build tool's download is checked against its
+  checksum.
+
 ## 1.0.1
 - Links open in the same tab.
 - Readings, sessions, trends and strap details are marked so a browser's Translate button leaves them out
