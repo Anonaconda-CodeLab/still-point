@@ -43,7 +43,7 @@ send exported files unless you are happy to share them, because they contain you
 
 ## Development
 ```sh
-npm run build   # writes dist/index.html (no dependencies, Node 18+)
+npm run build   # writes dist/index.html (no dependencies, Node 20.12+)
 npm test        # builds and runs the tests
 ```
 The app name, address, source link, contact address, signing-certificate fingerprint and Ko-fi username are set at

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [18, 20, 22]
+        node: [20, 22]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
         with:
@@ -20,5 +20,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
-      - name: Check dist/ is up to date
-        run: git diff --exit-code -- dist/ || (echo "Run 'npm run build' and commit dist/" && exit 1)
+      - name: Check dist/ is up to date (changed files and new, uncommitted ones)
+        run: |
+          if [ -n "$(git status --porcelain --untracked-files=all -- dist/)" ]; then
+            git status --short -- dist/; echo "Run 'npm run build' and commit dist/"; exit 1
+          fi

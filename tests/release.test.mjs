@@ -25,6 +25,8 @@ test('release workflow: three jobs; only publish can write, only sign sees the k
   assert.match(sign, /tr -d '\[:space:\]'/, 'all whitespace stripped from the stored key');
   assert.ok(!/tags:/.test(w.split('jobs:')[0]), 'no tag trigger');
   assert.match(w, /APK_NAME: StillPoint/);
+  assert.match(sign, /dump badging[\s\S]*APK versionName/, 'the APK carries the release version');
+  assert.match(publish, /git\/ref\/tags\/\$TAG/, 'an existing tag without a release is refused');
   assert.match(publish, /android-preview/);
   assert.match(publish, /android-test/);
 });

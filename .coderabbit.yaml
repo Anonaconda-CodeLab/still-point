@@ -10,13 +10,14 @@ reviews:
     drafts: false
     base_branches:
       - "main"
-  # built output, fonts, images and Android tooling: not our code, or generated from it
+  # built output, fonts, images and Android tooling: not our code, or generated from it. Kept on purpose: these are
+  # binary or generated files with nothing to review. gradle-wrapper.properties is reviewed (it holds the checksum).
   path_filters:
     - "!dist/**"
     - "!src/fonts/**"
     - "!src/icons/**"
     - "!mobile/package-lock.json"
-    - "!mobile/android/gradle/**"
+    - "!mobile/android/gradle/wrapper/gradle-wrapper.jar"
     - "!mobile/android/gradlew"
     - "!mobile/android/gradlew.bat"
     - "!mobile/android/app/src/main/res/mipmap-*/**"
