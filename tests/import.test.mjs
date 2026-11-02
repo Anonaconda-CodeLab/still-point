@@ -33,7 +33,9 @@ const unzip = (() => {
   return async buf => JSON.parse(JSON.stringify(await ctx.f(buf)));   // plain arrays from the sandbox, for deepEqual
 })();
 
-test('Elite HRV zip: readings are unpacked; zip bombs are skipped, and unpacking stops at 50 MB in total', async () => {
+// Node 18's DecompressionStream lacks 'deflate-raw' (browsers and Node 20+ have it): there the test is skipped
+const rawOk = (() => { try { new DecompressionStream('deflate-raw'); return true; } catch (e) { return false; } })();
+test('Elite HRV zip: readings are unpacked; zip bombs are skipped, and unpacking stops at 50 MB in total', { skip: !rawOk && 'no deflate-raw in this Node' }, async () => {
   const ok = await unzip(zip([{ name: 'export/2026-10-01 07-00-00.txt', data: '812,820,805\n' }, { name: 'stored.txt', data: '900\n', stored: true }]));
   assert.deepEqual(ok.map(x => [x.name, x.text]), [['2026-10-01 07-00-00.txt', '812,820,805\n'], ['stored.txt', '900\n']]);
   // an entry that unpacks to 25 MB but claims 1 KB: stopped while unpacking, the next entry still read
