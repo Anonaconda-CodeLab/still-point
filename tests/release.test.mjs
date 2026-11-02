@@ -27,7 +27,8 @@ test('release workflow: three jobs; only publish can write, only sign sees the k
   assert.match(w, /APK_NAME: StillPoint/);
   assert.match(sign, /APKVER=\$\("\$BT\/aapt2" dump badging "\$APK"[\s\S]*if \[ "\$APKVER" != "\$VER" \]; then[\s\S]*exit 1;/, 'the APK version is checked');
   assert.match(publish, /if response=\$\(gh api --include "repos\/\$GH_REPO\/git\/ref\/tags\/\$TAG"[\s\S]*?then[\s\S]*?Tag \$TAG already exists without a release[\s\S]*?exit 1[\s\S]*?HTTP\/\[0-9\.\]\+ 404[\s\S]*?exit 1/, 'an existing tag without a release is refused, and so is an unclear answer');
-  assert.match(build, /uses: gradle\/actions\/wrapper-validation@[0-9a-f]{40}[\s\S]*gradlew/, 'the Gradle wrapper is validated before it runs');
+  const validate = build.search(/- uses: gradle\/actions\/wrapper-validation@[0-9a-f]{40}/), gradle = build.indexOf('./gradlew --no-daemon assembleRelease');
+  assert.ok(validate >= 0 && gradle > validate, 'the Gradle wrapper is validated before the build runs it');
   assert.match(publish, /android-preview/);
   assert.match(publish, /android-test/);
 });
