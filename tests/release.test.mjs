@@ -25,8 +25,9 @@ test('release workflow: three jobs; only publish can write, only sign sees the k
   assert.match(sign, /tr -d '\[:space:\]'/, 'all whitespace stripped from the stored key');
   assert.ok(!/tags:/.test(w.split('jobs:')[0]), 'no tag trigger');
   assert.match(w, /APK_NAME: StillPoint/);
-  assert.match(sign, /dump badging[\s\S]*APK versionName/, 'the APK carries the release version');
-  assert.match(publish, /git\/ref\/tags\/\$TAG/, 'an existing tag without a release is refused');
+  assert.match(sign, /APKVER=\$\("\$BT\/aapt2" dump badging "\$APK"[\s\S]*if \[ "\$APKVER" != "\$VER" \]; then[\s\S]*exit 1;/, 'the APK version is checked');
+  assert.match(publish, /if response=\$\(gh api --include "repos\/\$GH_REPO\/git\/ref\/tags\/\$TAG"[\s\S]*?then[\s\S]*?Tag \$TAG already exists without a release[\s\S]*?exit 1[\s\S]*?HTTP\/\[0-9\.\]\+ 404[\s\S]*?exit 1/, 'an existing tag without a release is refused, and so is an unclear answer');
+  assert.match(build, /uses: gradle\/actions\/wrapper-validation@[0-9a-f]{40}[\s\S]*gradlew/, 'the Gradle wrapper is validated before it runs');
   assert.match(publish, /android-preview/);
   assert.match(publish, /android-test/);
 });
@@ -35,7 +36,7 @@ test('workflows: every action is pinned to a full commit (a moved tag cannot cha
   for (const f of ['.github/workflows/android.yml', '.github/workflows/ci.yml']) {
     const uses = [...r(f).matchAll(/uses:\s*(\S+)/g)].map(m => m[1]);
     assert.ok(uses.length > 0, f);
-    for (const u of uses) assert.match(u, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/, `${f}: ${u}`);
+    for (const u of uses) assert.match(u, /^[\w.-]+\/[\w.-]+(\/[\w.-]+)*@[0-9a-f]{40}$/, `${f}: ${u}`);
   }
 });
 

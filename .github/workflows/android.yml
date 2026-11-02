@@ -47,6 +47,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c   # v6.4.1 · gradle-wrapper.jar must be an official Gradle release before gradlew runs
       - name: Version
         id: ver
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
@@ -161,7 +162,14 @@ jobs:
           if [ "$GITHUB_REF" != refs/heads/main ]; then echo "::error::Official releases are made from main only"; exit 1; fi
           TAG="v$VER"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "::error::Release $TAG already exists; raise the version first"; exit 1; fi
-          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then echo "::error::Tag $TAG already exists without a release; delete it or raise the version first"; exit 1; fi
+          # a tag left behind without its release: gh release create would attach to that old commit instead
+          if response=$(gh api --include "repos/$GH_REPO/git/ref/tags/$TAG" 2>/dev/null); then
+            echo "::error::Tag $TAG already exists without a release; delete it or raise the version first"
+            exit 1
+          elif ! printf '%s\n' "$response" | grep -qE '^HTTP/[0-9.]+ 404([[:space:]]|$)'; then
+            echo "::error::Could not determine whether tag $TAG exists"
+            exit 1
+          fi
           F="$APK_NAME-$VER.apk"; SUM=$(sha256sum "$F" | cut -d' ' -f1); echo "$SUM  $F" > "$F.sha256"
           { awk -v v="## $VER" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md
             echo; echo "## Download and check"
