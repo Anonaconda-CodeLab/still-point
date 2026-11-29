@@ -197,3 +197,19 @@ test('strap names: serial numbers are dropped, models counted', () => {
   const s = A.strapsOf([{ strap: 'Polar H10' }, { strap: 'TICKR' }, { strap: 'Polar H10' }, {}]);
   assert.deepEqual([...s.map(x => x.name + x.n)], ['Polar H102', 'TICKR1']);
 });
+
+test('nervous system: rest-and-recover side from HRV against the usual range, fight-or-flight hinted from heart rate', () => {
+  const { nervousOf } = load();
+  const b = (z, hrDelta) => ({ ready: true, today: { ln: 4 }, todayZ: z, hrDelta });
+  assert.equal(nervousOf({ ready: false }), null, 'needs a baseline');
+  assert.equal(nervousOf({ ready: true, today: null, todayZ: NaN }), null, 'needs a reading that day');
+  const n = (z, hr) => { const x = nervousOf(b(z, hr)); return [x.para, x.hrUp, x.balance]; };
+  assert.deepEqual(n(0, 0), ['usual', false, 'usual']);
+  assert.deepEqual(n(-1, 6), ['lower', true, 'strain'], 'lower HRV with a faster heart: strain');
+  assert.deepEqual(n(-2, 1), ['much-lower', false, 'para-low']);
+  assert.deepEqual(n(1, -2), ['higher', false, 'para-high']);
+  assert.deepEqual(n(2, 7), ['much-higher', true, 'mixed']);
+  assert.deepEqual(n(0.2, 5), ['usual', true, 'hr-up'], '5 bpm above usual is the threshold');
+  assert.deepEqual(n(0.5, 4.9), ['usual', false, 'usual'], 'band edges: ±0.5 SD is still usual');
+  assert.deepEqual(n(-0.5, NaN), ['usual', false, 'usual'], 'no heart rate: no hint');
+});

@@ -186,6 +186,9 @@ small.opt{font-weight:400;color:var(--muted);margin-left:6px;font-size:12px}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px dotted var(--line);padding-bottom:5px;font-size:14px}
 .kv:last-child{border-bottom:none;padding-bottom:0}
 .kv b{font-family:var(--f-mono);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* your nervous system: words, not numbers, so they use the text font and may wrap */
+.nervous .kv b{font-family:var(--f-sans);font-weight:600;white-space:normal;text-align:right}
+.nervous .kv small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .fine{font-size:12.5px;color:var(--muted);margin:0;line-height:1.45}
 
 /* breathing session: quiet, full-bleed */
@@ -341,3 +344,32 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
 .donate{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .donate p{margin:0}
 .donate .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* LINE's built-in browser (web only): open the page in the phone's own browser (as Lead One and Remark) */
+.line-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--accent);color:var(--fg);font-size:14px}
+.line-bar .btn{flex:none;text-decoration:none}
+
+/* Licences screen (as Lead One 1.8.5 and Flatbed 1.0.3) */
+.licences{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--f-mono);font-size:12px;line-height:1.5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
+.licences-head{font-size:16px;margin:22px 0 10px}
+.lic-toc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.lic-toc p{margin:6px 0 8px;color:var(--muted);font-size:14px}
+.lic-list{list-style:none;margin:0;padding:0}
+.lic-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line)}
+.lic-list li:first-child{border-top:0}
+.lic-list a{color:var(--fg);text-decoration:none;font-weight:500}
+.lic-list a:hover,.lic-list a:focus-visible{text-decoration:underline}
+.lic-list span{color:var(--muted);font-size:14px}
+.lic{margin-bottom:18px}
+.lic h3{font-size:14px;margin:0 0 8px}
+.lic-top{display:inline-block;margin-top:8px;font-size:14px;color:var(--muted)}
+.lic:focus,.lic-toc:focus{outline:none}
+
+/* control pause on the result (the test's own screens are styled by control-pause.css) */
+.cp-res{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cp-res b{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.cp-res span{font-size:14px;color:var(--muted)}
+.cp-guide{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;font-size:12px;font-family:var(--f-mono);text-align:center}
+.cp-guide span{padding:5px 0;border-radius:6px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--muted)}
+.cp-guide span.on{background:var(--accent);color:var(--accent-fg);font-weight:500}
+.chart .pt.hollow{fill:var(--surface);stroke:var(--fg);stroke-width:1.5}

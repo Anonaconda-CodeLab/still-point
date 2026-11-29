@@ -186,6 +186,19 @@ function baselineAt(days, at) {
   };
 }
 function baseline(readings, pos, at = Date.now()) { return baselineAt(dailySeries(readings, pos), at); }
+/* The two sides of the nervous system that steer the heart, read from a morning baseline (b = baseline(...)).
+   Rest and recover (parasympathetic, vagal): RMSSD tracks it well, so today's lnRMSSD is compared with the usual
+   range (the same bands as the rest of the app: ±0.5 SD is usual, beyond ±1.5 SD unusual).
+   Fight or flight (sympathetic): no measure from heartbeats shows it reliably (LF/HF "stress balance" ratios don't),
+   so it is only hinted at from resting heart rate, 5 bpm or more above usual (the same threshold as the verdict). */
+function nervousOf(b) {
+  if (!b || !b.ready || !b.today || !fin(b.todayZ)) return null;
+  const z = b.todayZ, hrUp = fin(b.hrDelta) && b.hrDelta >= 5;
+  const para = z > 1.5 ? 'much-higher' : z > 0.5 ? 'higher' : z < -1.5 ? 'much-lower' : z < -0.5 ? 'lower' : 'usual';
+  const low = z < -0.5, high = z > 0.5;
+  const balance = low && hrUp ? 'strain' : low ? 'para-low' : high && hrUp ? 'mixed' : high ? 'para-high' : hrUp ? 'hr-up' : 'usual';
+  return { z, para, hrUp, hrDelta: b.hrDelta, balance };
+}
 /* chart data: each day with its value, the rolling 7-day average and the normal range at that day */
 function trend(readings, pos, at = Date.now(), span = 60) {
   const days = dailySeries(readings, pos).filter(d => d.t >= dayStart(at) - (span - 1) * DAY && d.t < dayStart(at) + DAY), all = dailySeries(readings, pos);

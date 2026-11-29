@@ -57,7 +57,7 @@ function letSleep() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.act) keepAwake(); });
 
 /* ---------- settings ---------- */
-const DEFAULTS = { pos: 'lying', len: 120, ortho: false, pace: 6, ratio: 0.4, rhythm: '', custom: { tin: 4, h1: 0, tout: 6, h2: 0 }, dur: 10, medLen: 10, sound: true, vibe: false, resPace: null, training: true };
+const DEFAULTS = { pos: 'lying', len: 120, ortho: false, pace: 6, ratio: 0.4, rhythm: '', custom: { tin: 4, h1: 0, tout: 6, h2: 0 }, dur: 10, medLen: 10, sound: true, vibe: false, resPace: null, training: true, cp: false, cpAck: false };
 function getSettings() { let s = {}; try { s = JSON.parse(localStorage.getItem('stillpoint.settings') || '{}') || {}; } catch (e) {} return Object.assign({}, DEFAULTS, s); }
 function patchSettings(p) { try { localStorage.setItem('stillpoint.settings', JSON.stringify(Object.assign(getSettings(), p))); } catch (e) {} }
 
@@ -388,7 +388,27 @@ async function finishReading() {
   const r = computeReading({ id: 'r' + a.wall, t: a.wall + SETTLE * 1000, type: a.type, pos: a.pos, len: a.len, settle: SETTLE, standAt: a.standAt, rr: a.list });
   r.strap = a.strap;   // the strap's model (no serial number), so a baseline that mixes straps can be pointed out
   if (r.m.beats < 30 || !fin(r.m.ln)) { toast('Not enough clean beats were received. Check the strap is moist and snug, then try again.', 7000); show('scrSetup'); return; }
-  S.pending = r; S.resultBack = 'scrToday'; openResult(r.id);
+  S.pending = r; S.resultBack = 'scrToday';
+  if (getSettings().cp === true && r.type !== 'spot') { startControlPause(r); return; }
+  openResult(r.id);
+}
+/* the control pause (Settings: off by default): after a morning reading has finished, never during it; after a standing
+   test the person sits down first. Its result is saved with the reading (Save reading / Discard cover both). */
+function cpAwake(on) {
+  if (NATIVE) { AppNative.keepScreenOn(on); return; }
+  if (on) { try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { S.cpWake = w; }).catch(() => {}); } catch (e) {} }
+  else { try { S.cpWake && S.cpWake.release(); } catch (e) {} S.cpWake = null; }
+}
+function startControlPause(r) {
+  show('scrCP');
+  S.cp = ControlPause.mount($('#cpMount'), {
+    seated: r.standAt != null, ack: getSettings().cpAck === true,
+    onAck: () => patchSettings({ cpAck: true }),
+    onHold: on => cpAwake(on),
+    tone: () => chime(392, false),
+    onResult: x => { S.cp = null; r.cp = { t: x.startedAt, s: x.seconds, calm: x.calm, capped: x.capped }; openResult(r.id); },
+    onCancel: () => { S.cp = null; openResult(r.id); }
+  });
 }
 
 /* ---------- reading result ---------- */
@@ -522,9 +542,10 @@ function explainHtml(r, b) {
     P.push('The strap had trouble picking up a clean signal this time, so the numbers may not reflect how you really are. Moisten the electrodes, fit the strap snugly just below the chest muscles, keep still and quiet, and take another reading.');
   } else if (r.type === 'spot') {
     P.push('HRV is how much the time between your heartbeats varies. A relaxed, rested body varies the gap more; stress, effort, food, coffee and even talking make the beats more even, so HRV drops.');
-    P.push('During the day it changes from minute to minute, so a single spot check is best used to see how something affects you: before and after a breathing session, after a stressful meeting, or in the evening compared with other evenings. It doesn’t say much about your day as a whole; your morning reading does that.');
+    P.push('It mostly shows your rest-and-recover (parasympathetic) side, the part of your nervous system that calms the heart. During the day it changes from minute to minute, so a single spot check is best used to see how something affects you: before and after a breathing session, after a stressful meeting, or in the evening compared with other evenings. It doesn’t say much about your day as a whole; your morning reading does that.');
   } else {
     P.push('HRV is how much the time between your heartbeats varies. When your body is rested and relaxed, the gap shifts more from beat to beat. When it is dealing with hard training, short sleep, illness, alcohol or stress, the beats become more even and HRV drops. Your number on its own matters less than how it compares with your own usual.');
+    P.push('Two sides of your nervous system steer your heart. The rest-and-recover side (parasympathetic, through the vagus nerve) slows it and lets the gap between beats vary with each breath; the fight-or-flight side (sympathetic) speeds it up and evens the beats out. A morning HRV reading mostly shows the rest-and-recover side: higher than usual for you means it is doing more.');
     if (!b.ready) P.push(`For now the most useful thing is to take the reading the same way each morning. After ${b.need} mornings the app can tell you whether a reading is normal for you.`);
     else if (b.status === 'low') P.push('Today suggests your body is working harder than usual to recover. That doesn’t mean something is wrong. Take it as a nudge to go a bit easier today, sleep well, eat and drink properly, and see how the next few mornings look.');
     else if (b.status === 'high') P.push('Your body looks well recovered. A good day for whatever you have planned, as long as you feel good too.');
@@ -532,8 +553,44 @@ function explainHtml(r, b) {
     if (fin(m.hr)) P.push(`Your heart rate during the reading was ${f0(m.hr)} beats a minute.${b.ready && fin(b.hrDelta) && Math.abs(b.hrDelta) >= 3 ? ` That is ${Math.abs(Math.round(b.hrDelta))} ${b.hrDelta > 0 ? 'above' : 'below'} your usual. A resting heart rate a few beats higher than normal often goes with a lower HRV, for the same reasons.` : ' A resting heart rate a few beats above your usual often goes with a lower HRV, for the same reasons.'}`);
     if (b.ready) { const ms = Math.exp(b.mean); P.push(`For context: your usual RMSSD is about ${Math.round(ms)} ms. Published averages for healthy adults lying down range roughly from 20 to 75 ms and fall with age. Where you sit in that range mostly reflects age and genes, not how fit or healthy you are, which is why the app compares you with yourself.`); }
   }
-  if (r.o) P.push('The standing test: when you stand up, blood pools in your legs and your heart briefly speeds up to keep your blood pressure steady, then settles back down. A rise of roughly 10 to 30 beats a minute that settles within a minute or two is typical. Compared with your own earlier tests, a bigger jump or slower settling can go with fatigue, dehydration, heat or a hard training block.');
+  if (r.o) P.push('The standing test: when you stand up, blood pools in your legs and your heart briefly speeds up to keep your blood pressure steady, then settles back down. A rise of roughly 10 to 30 beats a minute that settles within a minute or two is typical. Compared with your own earlier tests, a bigger jump or slower settling can go with fatigue, dehydration, heat or a hard training block. On standing, the rest-and-recover side first lets go, then the fight-or-flight side holds your heart rate up; the 30:15 ratio shows how promptly the rest-and-recover side brakes it again.');
   return `<div class="explain"><h3>What this means</h3>${P.map(x => `<p>${esc(x)}</p>`).join('')}<p class="fine">${DISCLAIMER}</p></div>`;
+}
+/* rest and recover / fight or flight: morning readings with a ready baseline and a clean signal (see nervousOf in core.js) */
+function nervousHtml(r, b) {
+  if (r.type === 'spot' || r.m.quality === 'poor' || r.m.quality === 'short') return '';
+  const n = nervousOf(b); if (!n) return '';
+  const para = { 'much-higher': 'Much more active', higher: 'More active', usual: 'As usual', lower: 'Less active', 'much-lower': 'Much less active' }[n.para];
+  const sym = n.hrUp ? `Possibly more active<small>heart rate +${Math.round(n.hrDelta)} bpm</small>` : 'No sign of more';
+  const text = {
+    strain: 'Your body looks more in fight-or-flight mode than usual: the rest-and-recover side is quieter and your heart is beating faster. This is common after hard training, short sleep, alcohol, illness or a stressful time, and usually settles with rest.',
+    'para-low': 'The rest-and-recover side is quieter than usual this morning. Your body may still be catching up after something; see how the next few mornings look.',
+    mixed: 'Mixed signals: the rest-and-recover side is stronger than usual, but so is your heart rate. One morning like this means little; see how the next few look.',
+    'para-high': 'The rest-and-recover side is stronger than usual: usually a sign of good recovery.',
+    'hr-up': 'The rest-and-recover side is in your usual range, but your heart is beating faster than usual, which can be an early sign your body is under some strain. Worth watching over the next few mornings.',
+    usual: 'A normal balance for you: nothing stands out on either side.'
+  }[n.balance];
+  return `<div class="sub-card nervous"><h3>Your nervous system</h3>
+    <div class="kv"><span>Rest and recover<small>parasympathetic</small></span><b>${para}</b></div>
+    <div class="kv"><span>Fight or flight<small>sympathetic</small></span><b>${sym}</b></div>
+    <p style="margin:0">${text}</p>
+    <p class="fine">HRV (RMSSD) mainly shows the rest-and-recover side. No measure from heartbeats shows the fight-or-flight side reliably, so it is only hinted at from your resting heart rate. Both are compared with your own usual mornings, not with other people.</p></div>`;
+}
+/* the control pause on a morning result: the time, the calm answer, against the usual value (the median of the last 7
+   calm results before this one), and where it sits in the breathing teachers' training guide (not a health measure) */
+const cpResults = (before = Infinity) => S.readings.filter(x => x.cp && x.type !== 'spot' && x.t < before).map(x => ({ t: x.t, seconds: x.cp.s, calm: x.cp.calm }));
+function cpHtml(r) {
+  if (!r.cp || !fin(r.cp.s)) return '';
+  const s = r.cp.s, prev = cpResults(r.t), u = ControlPause.usualOf(prev), rg = ControlPause.rangeOf(s);
+  const calmN = prev.filter(x => x.calm).length + (r.cp.calm ? 1 : 0), d = fin(u) ? Math.round(s - u) : NaN;
+  const usual = fin(u) ? `<div class="kv"><span>Your usual</span><b>${Math.round(u)} s <small class="opt">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} s today</small></b></div>`
+    : `<p class="fine" style="margin:0">Your usual value appears after ${ControlPause.USUAL_N} mornings (${Math.min(calmN, ControlPause.USUAL_N)} so far).</p>`;
+  const guide = ControlPause.RANGES.map(([a, , label], i) => `<span class="${rg && rg.index === i ? 'on' : ''}">${i === ControlPause.RANGES.length - 1 ? '40+' : `${a}–${a + 10}`}</span>`).join('');
+  return `<div class="sub-card cp-card"><h3>Control pause</h3>
+    <div class="cp-res"><b translate="no">${s} s</b><span>${r.cp.calm ? 'First breath in: calm' : 'Held too long: kept, but left out of your usual value and trend'}${r.cp.capped ? '. Stopped at 2 minutes' : ''}</span></div>
+    ${r.cp.calm ? usual : ''}
+    <div class="cp-guide" aria-label="Training guide, seconds: today in the ${rg ? rg.label : ''} band">${guide}</div>
+    <p class="fine">A training guide used by breathing teachers (Oxygen Advantage’s bands, with 40 s as their advanced target), not a health measure. Your own trend matters most.</p></div>`;
 }
 /* breathing pace moves HRV: flag a reading breathed much faster or slower than usual */
 function breathNoteHtml(r) {
@@ -604,6 +661,8 @@ function resultHtml(r) {
     <div class="res-head">${scoreRing(m.score)}<div><h2>${typeLabel(r)}</h2><p>${esc(when(r.t))}${r.src === 'elite' ? ' · from Elite HRV' : r.strap ? ' · ' + esc(r.strap) : ''}<br>${POS[r.pos]} · ${lenTxt(r.len)} · ${q}${fin(m.br) ? ` · breathing about ${Math.round(m.br)}/min` : ''}${m.fixed ? ` · ${m.fixed} beat${m.fixed > 1 ? 's' : ''} left out` : ''}</p></div></div>
     <div class="kpis"><div><b>${f1(m.ln)}</b><span>lnRMSSD</span></div><div><b>${f0(m.rmssd)}<small>ms</small></b><span>RMSSD</span></div><div><b>${f0(m.hr)}<small>bpm</small></b><span>Heart rate</span></div></div>
     <div class="verdict ${v.cls}"><h3><i></i>${esc(v.title)}</h3><p>${esc(v.text)}</p>${r.type === 'spot' ? '' : bandHtml(b, r)}</div>
+    ${nervousHtml(r, b)}
+    ${cpHtml(r)}
     ${breathNoteHtml(r)}
     ${trainingHtml(r, b)}
     ${Array.isArray(r.rr) && r.rr.length > 20 ? waveHtml(r) : ''}
@@ -643,7 +702,7 @@ $('#btnResultFile').onclick = () => {
   const r = S.readings.find(x => x.id === S.openId); if (!r) return;
   const d = new Date(r.t), stamp = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
   downloadFile(`{{FILE_PREFIX}}-reading-${stamp}.json`, JSON.stringify({ format: READING_FORMAT, version: 1, app: '{{APP_NAME}} {{VERSION}}', exported: new Date().toISOString(),
-    reading: { id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr }, summary: { score: r.m.score, lnRMSSD: r.m.ln, rmssd: r.m.rmssd, hr: r.m.hr, quality: r.m.quality, standing: r.o } }));
+    reading: { id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr, cp: r.cp }, summary: { score: r.m.score, lnRMSSD: r.m.ln, rmssd: r.m.rmssd, hr: r.m.hr, quality: r.m.quality, standing: r.o, controlPause: r.cp } }));
 };
 $('#btnResultDelete').onclick = async function () {
   if (!this.dataset.arm) { this.dataset.arm = 1; this.textContent = 'Tap again to delete'; setTimeout(() => { delete this.dataset.arm; this.textContent = 'Delete'; }, 3500); return; }
@@ -919,8 +978,22 @@ function lineChart(days, opts) {
     if (bd.length > 1) s += `<path class="band" d="M${bd.map(d => X(d.t) + ',' + Y(d.hi)).join('L')}L${bd.slice().reverse().map(d => X(d.t) + ',' + Y(d.lo)).join('L')}Z"/>`;
   }
   if (opts.line) { const ld = days.filter(d => fin(d[opts.line])); if (ld.length > 1) s += `<path class="${opts.lineCls || 'avg'}" d="M${ld.map(d => X(d.t).toFixed(1) + ',' + Y(d[opts.line]).toFixed(1)).join('L')}"/>`; }
-  if (opts.dots) for (const d of days) if (fin(d[opts.dots])) s += `<circle class="pt${fin(d.lo) && d[opts.dots] < d.lo ? ' low' : ''}" cx="${X(d.t).toFixed(1)}" cy="${Y(d[opts.dots]).toFixed(1)}" r="3"/>`;
+  if (opts.dots) for (const d of days) if (fin(d[opts.dots])) s += `<circle class="pt${fin(d.lo) && d[opts.dots] < d.lo ? ' low' : ''}${d.hollow ? ' hollow' : ''}" cx="${X(d.t).toFixed(1)}" cy="${Y(d[opts.dots]).toFixed(1)}" r="3"/>`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
+}
+/* the control pause over time, on the same 60-day axis as HRV and resting heart rate: one point per morning (the calm
+   one if there were several), hollow when held too long; the usual line (median of the last 7 calm) from the 7th */
+function cpTrendHtml(now) {
+  const all = cpResults(), byDay = new Map();
+  for (const x of all.sort((a, b) => a.t - b.t)) { const k = dayKey(x.t), p = byDay.get(k); if (!p || x.calm || !p.calm) byDay.set(k, x); }
+  const tr = ControlPause.trendOf([...byDay.values()]), shown = tr.filter(x => x.t >= dayStart(now) - 59 * DAY);
+  if (!shown.length) return '';
+  const u = ControlPause.usualOf([...byDay.values()]), last = tr[tr.length - 1], calmN = tr.filter(x => x.calm).length;
+  const meta = fin(u) ? `Usually about ${Math.round(u)} s${last.calm ? ` · latest ${last.seconds} s (${last.seconds - Math.round(u) >= 0 ? '+' : '−'}${Math.abs(last.seconds - Math.round(u))} s)` : ''}`
+    : `Your usual value appears after ${ControlPause.USUAL_N} mornings (${Math.min(calmN, ControlPause.USUAL_N)} so far)`;
+  return `<div class="card"><div><div class="dev-name">Control pause</div><div class="dev-meta">${meta}</div></div>
+      ${lineChart(shown.map(x => ({ t: x.t, v: x.seconds, a: fin(x.usual) && x.calm ? x.usual : NaN, hollow: !x.calm })), { at: now, span: 60, keys: ['v', 'a'], line: 'a', lineCls: 'avg', dots: 'v', label: 'Control pause in seconds, with your usual value' })}
+      <div class="legend"><span><i style="background:var(--fg);border-radius:50%;width:8px"></i>calm</span><span><i style="border:1.5px solid var(--fg);border-radius:50%;width:6px;height:6px;background:none"></i>held too long (left out)</span>${fin(u) ? '<span><i style="background:var(--accent);height:3px"></i>your usual</span>' : ''}</div></div>`;
 }
 /* ---------- weekly summary (Monday to Sunday) ---------- */
 function weekStart(t) { const d = new Date(dayStart(t)), k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getTime(); }
@@ -1008,6 +1081,7 @@ function renderTrends() {
       <div class="legend"><span><i style="background:var(--fg);border-radius:50%;width:8px"></i>morning reading</span><span><i style="background:var(--accent);height:3px"></i>7-day average</span><span><i style="background:color-mix(in srgb,var(--ok) 25%,transparent)"></i>usual range</span></div></div>`;
     html += `<div class="card"><div><div class="dev-name">Resting heart rate</div><div class="dev-meta">${b.ready && fin(b.hrMean) ? `Usually about ${Math.round(b.hrMean)} bpm` : 'From the same readings'}</div></div>
       ${lineChart(tr.map(d => ({ t: d.t, v: d.hr })), { at: now, span: 60, keys: ['v'], line: 'v', lineCls: 'hrl', dots: 'v', label: 'Resting heart rate' })}</div>`;
+    html += cpTrendHtml(now);
     const ot = S.readings.filter(r => r.pos === pos && r.type !== 'spot' && r.o && fin(r.o.rise) && r.t >= dayStart(now) - 59 * DAY).map(r => ({ t: r.t, v: r.o.rise, w: r.o.settle }));
     if (ot.length) html += `<div class="card"><div><div class="dev-name">Standing test</div><div class="dev-meta">Heart-rate rise on standing (line) and after 2 minutes (dots), bpm</div></div>
       ${lineChart(ot, { at: now, span: 60, keys: ['v', 'w'], line: 'v', lineCls: 'avg', dots: 'w', label: 'Heart-rate rise on standing' })}</div>`;
@@ -1031,12 +1105,26 @@ function renderTrends() {
 }
 
 /* ---------- settings, export / import ---------- */
-$('#btnSettings').onclick = () => { if (S.act || S.pending || S.pendingSess) { if (!S.act) toast('Save or discard this first.'); return; } S.settingsBack = TABS.includes(document.body.dataset.screen) ? document.body.dataset.screen : 'scrToday'; refreshCount(); $('#optTraining').checked = getSettings().training !== false; $('#installRow').hidden = !S.installEvt; eliteInfo(); show('scrSettings'); };
+$('#btnSettings').onclick = () => { if (S.act || S.pending || S.pendingSess) { if (!S.act) toast('Save or discard this first.'); return; } S.settingsBack = TABS.includes(document.body.dataset.screen) ? document.body.dataset.screen : 'scrToday'; refreshCount(); $('#optTraining').checked = getSettings().training !== false; $('#optCP').checked = getSettings().cp === true; $('#installRow').hidden = !S.installEvt; eliteInfo(); show('scrSettings'); };
 $('#btnSettingsBack').onclick = () => show(S.settingsBack || 'scrToday');
 $('#btnHelp').onclick = () => { S.helpBack = 'scrSettings'; show('scrHelp'); };
 const helpBack = () => show(S.helpBack || 'scrToday'); $('#btnHelpBack').onclick = helpBack; $('#btnHelpBack2').onclick = helpBack;
 const helpBtn2 = $('#btnHelp2'); if (helpBtn2) helpBtn2.onclick = () => { S.helpBack = 'scrSettings'; show('scrHelp'); };
+// Licences (Settings > About): back to Settings; the list at the top jumps to a licence's text, and each text back
+// (as Lead One 1.8.5 and Flatbed 1.0.3)
+$('#btnLicences').onclick = () => show('scrLicences');
+$('#btnLicencesBack').onclick = $('#btnLicencesBack2').onclick = () => show('scrSettings');
+$('#scrLicences').addEventListener('click', e => {
+  const a = e.target.closest('a[data-lic]');
+  if (!a) return;
+  e.preventDefault();
+  const t = document.getElementById(a.dataset.lic);
+  if (!t) return;
+  t.scrollIntoView({ block: 'start' });   // straight there: the texts are long, so a smooth scroll takes seconds
+  t.focus({ preventScroll: true });       // keyboard and screen-reader users go on from the text (tabindex="-1")
+});
 $('#optTraining').onchange = e => patchSettings({ training: e.target.checked });
+$('#optCP').onchange = e => patchSettings({ cp: e.target.checked });
 /* installable app */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; $('#installRow').hidden = false; if (document.body.dataset.screen === 'scrToday') renderToday(); });
 window.addEventListener('appinstalled', () => { S.installEvt = null; $('#installCard').hidden = true; $('#installRow').hidden = true; toast('Installed. Open it from your home screen.'); });
@@ -1122,7 +1210,7 @@ $('#btnEliteGo').onclick = async () => {
 function refreshCount() { $('#histCount').textContent = `${S.readings.length} reading${S.readings.length === 1 ? '' : 's'} · ${S.sessions.length} breathing session${S.sessions.length === 1 ? '' : 's'}`; }
 $('#btnExport').onclick = () => {
   const s = getSettings(), out = { format: HIST_FORMAT, version: 1, app: '{{APP_NAME}} {{VERSION}}', exported: new Date().toISOString(), settings: s,
-    readings: S.readings.map(r => ({ id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr, tags: r.tags, sleepScore: r.sleepScore, sleepHours: r.sleepHours, sleepAids: r.sleepAids, strap: r.strap, src: r.src })), sessions: S.sessions };
+    readings: S.readings.map(r => ({ id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr, tags: r.tags, sleepScore: r.sleepScore, sleepHours: r.sleepHours, sleepAids: r.sleepAids, strap: r.strap, src: r.src, cp: r.cp })), sessions: S.sessions };
   const d = new Date(); downloadFile(`{{FILE_PREFIX}}-history-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.json`, JSON.stringify(out));
 };
 $('#btnSaveInfo').onclick = e => { e.stopPropagation(); const p = $('#saveInfo'), open = p.hidden; p.hidden = !open; $('#btnSaveInfo').setAttribute('aria-expanded', String(open)); };
@@ -1131,7 +1219,7 @@ $('#btnExport2').onclick = () => $('#btnExport').click();
 /* one row per reading and per breathing session, for spreadsheets */
 function csvText() {
   const cols = ['kind', 'date', 'time', 'type', 'position', 'minutes', 'score', 'lnRMSSD', 'RMSSD_ms', 'SDNN_ms', 'heart_rate_bpm', 'breaths_per_min', 'signal', 'beats_left_out',
-    'stand_peak_bpm', 'stand_rise_bpm', 'stand_settle_bpm', 'ratio_30_15', 'pace_per_min', 'pattern', 'swing_bpm', 'resonance_pace', 'tags', 'sleep_score', 'hours_slept', 'sleep_aids', 'strap'];
+    'stand_peak_bpm', 'stand_rise_bpm', 'stand_settle_bpm', 'ratio_30_15', 'pace_per_min', 'pattern', 'swing_bpm', 'resonance_pace', 'tags', 'sleep_score', 'hours_slept', 'sleep_aids', 'strap', 'control_pause_s', 'control_pause_calm'];
   /* q: CSV quoting. Text that a spreadsheet would read as a formula (=, +, - or @ first; a pattern name or sleep aid from an
      imported file could be "=HYPERLINK(…)") gets a ' in front; plain numbers such as -2.5 are left as they are. */
   const n = (v, d = 1) => fin(v) ? v.toFixed(d) : '', q = v => { if (/^[=+\-@]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -1142,6 +1230,7 @@ function csvText() {
     if (it.r) {
       const r = it.r, m = r.m; Object.assign(o, { kind: 'reading', type: typeLabel(r), position: POS[r.pos], minutes: n(r.len / 60), score: m.score ?? '', lnRMSSD: n(m.ln, 2), RMSSD_ms: n(m.rmssd), SDNN_ms: n(m.sdnn),
         heart_rate_bpm: n(m.hr), breaths_per_min: n(m.br), signal: m.quality, beats_left_out: m.fixed ?? '', tags: (r.tags || []).map(k => TAG_LABEL[k] || k).join('; '), sleep_score: r.sleepScore ?? '', hours_slept: r.sleepHours ?? '', sleep_aids: (r.sleepAids || []).join('; '), strap: r.strap || (r.src === 'elite' ? 'Elite HRV' : '') });
+      if (r.cp) Object.assign(o, { control_pause_s: r.cp.s, control_pause_calm: r.cp.calm ? 'yes' : 'no (held too long)' });
       if (r.o) Object.assign(o, { stand_peak_bpm: n(r.o.peakHr), stand_rise_bpm: n(r.o.rise), stand_settle_bpm: n(r.o.settle), ratio_30_15: n(r.o.ratio3015, 2) });
     } else {
       const x = it.x; Object.assign(o, { kind: x.kind === 'resonance' ? 'resonance test' : x.kind === 'meditation' ? 'open session' : 'breathing', minutes: n(x.dur / 60), pace_per_min: x.pace ?? '', pattern: x.patternName || '', resonance_pace: x.best ?? '' });
@@ -1167,7 +1256,13 @@ function cleanReadingIn(r) {
   if (Array.isArray(r.sleepAids)) { const a = cleanAids(r.sleepAids.filter(x => typeof x === 'string')); if (a.length) o.sleepAids = a; }
   if (typeof r.strap === 'string' && r.strap.trim()) o.strap = strapModel(r.strap);
   if (r.src === 'elite') o.src = 'elite';
+  const cp = cleanCpIn(r.cp, o); if (cp) o.cp = cp;
   return o;
+}
+/* a control pause from a file: whole seconds 3–120, a calm answer; anything else is left out (older files have none) */
+function cleanCpIn(c, r) {
+  if (!c || typeof c !== 'object' || r.type === 'spot' || !Number.isInteger(c.s) || c.s < ControlPause.MIN_S || c.s > ControlPause.CAP_S || typeof c.calm !== 'boolean') return null;
+  return { t: num(c.t) ?? r.t, s: c.s, calm: c.calm, capped: c.capped === true };
 }
 function cleanSessionIn(x) {
   if (!x || typeof x !== 'object' || !num(x.t) || !['breath', 'resonance', 'meditation'].includes(x.kind)) return null;
@@ -1202,8 +1297,9 @@ $('#btnClear').onclick = async function () {
 window.appBack = () => {
   const scr = document.body.dataset.screen || 'scrToday';
   if (S.act || scr === 'scrToday' || scr === 'scrAck' || scr === 'scrReading' || scr === 'scrSession') return false;
+  if (scr === 'scrCP') { S.cp && S.cp.cancel(); return true; }
   if (scr === 'scrResult' && S.pending || scr === 'scrSessDone' && S.pendingSess) { toast('Save or discard this first.'); return true; }
-  const btn = { scrSetup: '#btnSetupBack', scrResult: '#btnResultDone', scrSessDone: '#btnSessDone', scrSettings: '#btnSettingsBack', scrHelp: '#btnHelpBack' }[scr];
+  const btn = { scrSetup: '#btnSetupBack', scrResult: '#btnResultDone', scrSessDone: '#btnSessDone', scrSettings: '#btnSettingsBack', scrHelp: '#btnHelpBack', scrLicences: '#btnLicencesBack' }[scr];
   if (btn) $(btn).click(); else show('scrToday');
   return true;
 };

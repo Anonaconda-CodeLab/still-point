@@ -181,14 +181,60 @@ jobs:
       - name: Publish as the android-test pre-release
         if: ${{ !inputs.release && github.ref == 'refs/heads/main' }}
         run: |
-          gh release delete android-test --yes --cleanup-tag || true
+          # the old pre-release and its tag go first, each on its own: a tag left behind by an interrupted run would
+          # otherwise keep the new release on the old commit. Only "not there" is accepted; any other error stops.
+          # (Remark's clear_prerelease, from its CodeRabbit review, 14 Nov 2026; this version from Lead One 1.8.5)
+          # the HTTP status line decides (gh api --include), not words in an error message
+          status() { printf '%s\n' "$1" | grep -m1 -oE '^HTTP/[0-9.]+ [0-9]{3}' | grep -oE '[0-9]{3}$'; }
+          clear_prerelease() {
+            # the release: 200 = delete it (a failed delete stops), 404 = not there, anything else stops
+            out=$(gh api --include "repos/$GITHUB_REPOSITORY/releases/tags/$1" 2>&1) || true
+            case "$(status "$out")" in
+              200) gh release delete "$1" --yes ;;
+              404) ;;
+              *) echo "::error::Could not check the old $1 release: $out"; exit 1 ;;
+            esac
+            # its tag: the same; a 404 on the DELETE too means someone removed it meanwhile, which is fine
+            out=$(gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/$1" 2>&1) || true
+            case "$(status "$out")" in
+              200)
+                del=$(gh api --include -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$1" 2>&1) || true
+                case "$(status "$del")" in 204|404) ;; *) echo "::error::Could not delete the old $1 tag: $del"; exit 1 ;; esac ;;
+              404) ;;
+              *) echo "::error::Could not check the old $1 tag: $out"; exit 1 ;;
+            esac
+          }
+          clear_prerelease android-test
           gh release create android-test "$APK_NAME-$VER.apk" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Android test build $VER (build ${{ github.run_number }})" \
             --notes "Test build of the Android app, made automatically from commit ${GITHUB_SHA::7}. Install over the previous test build; your history is kept."
       - name: Publish as the android-preview pre-release (a branch built by hand, for testing before it is merged)
         if: ${{ !inputs.release && github.ref != 'refs/heads/main' }}
         run: |
-          gh release delete android-preview --yes --cleanup-tag || true
+          # the old pre-release and its tag go first, each on its own: a tag left behind by an interrupted run would
+          # otherwise keep the new release on the old commit. Only "not there" is accepted; any other error stops.
+          # (Remark's clear_prerelease, from its CodeRabbit review, 14 Nov 2026; this version from Lead One 1.8.5)
+          # the HTTP status line decides (gh api --include), not words in an error message
+          status() { printf '%s\n' "$1" | grep -m1 -oE '^HTTP/[0-9.]+ [0-9]{3}' | grep -oE '[0-9]{3}$'; }
+          clear_prerelease() {
+            # the release: 200 = delete it (a failed delete stops), 404 = not there, anything else stops
+            out=$(gh api --include "repos/$GITHUB_REPOSITORY/releases/tags/$1" 2>&1) || true
+            case "$(status "$out")" in
+              200) gh release delete "$1" --yes ;;
+              404) ;;
+              *) echo "::error::Could not check the old $1 release: $out"; exit 1 ;;
+            esac
+            # its tag: the same; a 404 on the DELETE too means someone removed it meanwhile, which is fine
+            out=$(gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/$1" 2>&1) || true
+            case "$(status "$out")" in
+              200)
+                del=$(gh api --include -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$1" 2>&1) || true
+                case "$(status "$del")" in 204|404) ;; *) echo "::error::Could not delete the old $1 tag: $del"; exit 1 ;; esac ;;
+              404) ;;
+              *) echo "::error::Could not check the old $1 tag: $out"; exit 1 ;;
+            esac
+          }
+          clear_prerelease android-preview
           gh release create android-preview "$APK_NAME-$VER.apk" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Android preview $VER from ${GITHUB_REF_NAME} (build ${{ github.run_number }})" \
             --notes "Preview of unreleased changes from the ${GITHUB_REF_NAME} branch, commit ${GITHUB_SHA::7}. For testing only."

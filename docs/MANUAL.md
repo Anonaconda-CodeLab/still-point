@@ -69,6 +69,22 @@ food or exercise, in the same position. Consistency matters far more than the ex
   During a reading, the **Signal** box shows the quality of the last few dozen beats (good, fair or poor).
 - **Strap**: the strap's model is saved with each reading (just the model, such as "Polar H10", not its serial number).
 
+### Your nervous system
+Two sides of your nervous system steer your heart. The **rest-and-recover** side (parasympathetic, through the vagus
+nerve) slows it and lets the gap between beats vary with each breath. The **fight-or-flight** side (sympathetic) speeds
+it up and evens the beats out. Once your baseline is ready, each clean morning reading shows both, compared with your
+own usual:
+- **Rest and recover**: from your HRV. RMSSD is a well-established measure of this side, so this is the reliable one:
+  about usual, more or less active than usual, or much more or less.
+- **Fight or flight**: no measure from heartbeats shows this side reliably (the "stress balance" ratios some apps
+  show, such as LF/HF, have been largely discredited), so the app only hints at it: a resting heart rate 5 bpm or more
+  above your usual suggests it may be more active.
+
+A short line then sums up the balance. A quieter rest-and-recover side with a faster heart is the classic sign that
+your body is under strain (hard training, short sleep, alcohol, illness or stress); a stronger rest-and-recover side
+usually means good recovery. One morning means little on its own: look at the next few. Spot checks and noisy readings
+don't show this section.
+
 ### Your reading, beat by beat
 Every result shows the whole reading as a heart-rate trace with the same teal and lavender shading (the faded strip at
 the start is the settle period). A standing test gets its own trace with the moment you stood up and your peak heart
@@ -145,7 +161,51 @@ calmly** and stay standing, still, for 2 minutes. You'll see:
 - **30:15 ratio**: the longest beat interval around the 30th beat after standing divided by the shortest around the 15th.
   It reflects how quickly your heart rate comes back down after the initial jump.
 
+On standing, the rest-and-recover side first lets go (the quick jump), then the fight-or-flight side holds your heart
+rate up to keep your blood pressure steady; the 30:15 ratio shows how promptly the rest-and-recover side brakes it
+again.
+
 Compare these with your own earlier tests; Trends charts them over time.
+
+## The control pause (optional)
+The control pause is a short, gentle breath hold after a normal breath out, from the Buteyko breathing method (also
+known as the BOLT score). The method takes a longer comfortable pause as a sign of calmer, lighter everyday breathing,
+and it makes a simple morning number to follow alongside your HRV. It is a wellness exercise, not a medical
+test, and it is **off unless you switch it on**: **Settings → Options → Add a control pause after the morning reading**.
+
+It comes after the morning reading has finished, never during it, so it can't disturb the measurement. After a
+standing test, sit down comfortably first. Spot checks don't offer it. You can tap **Skip today** at any point.
+
+> **Before your first control pause.** Don't do it if you are pregnant, or have a heart condition, epilepsy or high
+> blood pressure, unless your doctor says it is fine. Keep it gentle: stop at the first urge to breathe, never strain.
+> If you feel dizzy or unwell, stop and breathe normally. It is a wellness exercise, not a medical test. The app shows
+> this note before your first control pause and asks you to confirm it once.
+
+How to take it:
+1. Sit upright and breathe normally through your nose for a moment.
+2. Breathe out normally, without pushing, pinch your nose and tap **Start**.
+3. Tap anywhere on the screen at the **first definite urge to breathe**: a swallow, a tightening in the throat, a
+   twitch of the tummy. **Not as long as you can hold.** The screen shows no seconds while you hold, only a still
+   circle, so there is nothing to race.
+4. Let go of your nose and breathe in gently through it. The app shows the time and asks: **Was your first breath in
+   calm?**
+
+A calm first breath, like a normal one, means the pause was measured well. If you needed a big breath in, you held a
+little too long: the result is kept, marked *held too long*, and left out of your usual value and the trend line.
+A tap under 3 seconds counts as a mis-tap and isn't saved; a hold stops by itself at 2 minutes with a soft tone.
+Leaving the app during the hold (screen off, another app) cancels the test.
+
+The time is saved with the morning reading: **Save reading** keeps both, **Discard** drops both. The result shows:
+- **The time** in seconds and your answer.
+- **Your usual**: the middle value (median) of your last 7 calm results, and today's difference from it. Until you have
+  7, it says how many mornings you have so far.
+- **A training guide**: the bands breathing teachers use (Oxygen Advantage's: under 10, 10–20, 20–30 and 30–40
+  seconds, with 40 as their advanced training target), with today's band highlighted. It is a teachers' guide, not a
+  health measure; your own trend matters most.
+
+**Trends** charts each morning's control pause beside your HRV and resting heart rate, on the same dates, from the first
+one: filled points for calm results, hollow ones for those held too long (left out), and from the 7th calm result a
+line for your usual value. If you take more than one in a morning, the calm one counts.
 
 ## Breathe
 Choose a **rhythm** and a length:
@@ -211,7 +271,7 @@ Nothing is kept until you tap **Save**. Saved readings and sessions are stored i
   breathing session, with all their beat intervals, in one backup file.
 - **Save as spreadsheet** (Settings, or **Spreadsheet** on Trends) saves a CSV file with one row per reading and session:
   date, time, type, position, score, lnRMSSD, RMSSD, SDNN, heart rate, breathing rate, signal quality, standing-test
-  results, and pace and swing for breathing. It opens in Excel, Google Sheets or LibreOffice. It is a summary, so it
+  results, the control pause (seconds, and whether the first breath was calm), and pace and swing for breathing. It opens in Excel, Google Sheets or LibreOffice. It is a summary, so it
   can't be imported back; keep the backup file for that.
 - **Settings → Import history** brings a history file or a single reading file back in, for example on a new phone.
   Clearing the browser's site data deletes everything, so save a backup from time to time.

@@ -4,6 +4,9 @@
 *.csv
 *.txt
 !src/fonts/*.txt
+!src/vendor/*.txt
+!dist/licences.txt
+!dist/licences-android.txt
 StillPoint-*
 
 # Tooling

@@ -67,3 +67,61 @@ test('history import: position must be one of the app\'s own, not an inherited n
   const POS = { lying: 'Lying', sitting: 'Sitting', standing: 'Standing' }, own = p => Object.prototype.hasOwnProperty.call(POS, p);
   assert.ok(own('lying') && !own('constructor') && !own('__proto__') && !own('toString'));
 });
+
+/* ---------- the control pause in files (1.0.3) ---------- */
+const cpCode = readFileSync(new URL('../src/control-pause.js', import.meta.url), 'utf8');
+const coreCode = readFileSync(new URL('../src/core.js', import.meta.url), 'utf8').replace(/\{\{[A-Z_]+\}\}/g, 'x');
+
+test('control pause in files: read back when well-formed; anything else, and files from before 1.0.3, import without it', () => {
+  const ctx = vm.createContext({ Number, Math });
+  vm.runInContext(`${cpCode}\nconst num = v => typeof v === 'number' && isFinite(v) ? v : null;\n${lift('function cleanCpIn')}\nglobalThis.f = cleanCpIn;`, ctx);
+  const f = (c, r = { t: 1000, type: 'morning' }) => JSON.parse(JSON.stringify(ctx.f(c, r) ?? null));
+  assert.deepEqual(f({ t: 900, s: 24, calm: true, capped: false }), { t: 900, s: 24, calm: true, capped: false });
+  assert.deepEqual(f({ s: 31, calm: false }), { t: 1000, s: 31, calm: false, capped: false }, 'time from the reading; capped only when true');
+  assert.deepEqual(f({ s: 120, calm: true, capped: true }), { t: 1000, s: 120, calm: true, capped: true });
+  for (const bad of [undefined, null, 'x', {}, { s: '24', calm: true }, { s: 2, calm: true }, { s: 121, calm: true }, { s: 24.5, calm: true },
+    { s: 24 }, { s: 24, calm: 'yes' }, { s: NaN, calm: true }])
+    assert.equal(f(bad), null, JSON.stringify(bad));
+  assert.equal(f({ s: 24, calm: true }, { t: 1, type: 'spot' }), null, 'never on a spot check');
+  // cleanReadingIn uses it, so a reading without one (every file from before 1.0.3) simply has none
+  const i = app.indexOf('function cleanReadingIn'); assert.match(app.slice(i, app.indexOf('\n}\n', i)), /const cp = cleanCpIn\(r\.cp, o\); if \(cp\) o\.cp = cp;/);
+});
+
+test('control pause in files: Save all and the single-reading file carry it; the spreadsheet has two columns for it', () => {
+  assert.match(app, /strap: r\.strap, src: r\.src, cp: r\.cp \}\)\), sessions: S\.sessions \};/, 'Save all');
+  assert.match(app, /rr: r\.rr, cp: r\.cp \}, summary: \{[^}]*controlPause: r\.cp \}/, 'one reading');
+  const ctx = vm.createContext({});
+  vm.runInContext(`const fin = v => typeof v === 'number' && isFinite(v), pad2 = v => String(v).padStart(2, '0');
+    const POS = { lying: 'Lying', sitting: 'Sitting', standing: 'Standing' }, TAG_LABEL = {}, typeLabel = () => 'Morning reading';
+    const m = { score: 70, ln: 3.9, rmssd: 50, sdnn: 60, hr: 55, br: 6, quality: 'good' };
+    const S = { readings: [{ t: Date.UTC(2026, 10, 1, 7), pos: 'lying', len: 120, m, cp: { t: 1, s: 24, calm: true } },
+      { t: Date.UTC(2026, 10, 2, 7), pos: 'lying', len: 120, m, cp: { t: 2, s: 40, calm: false } },
+      { t: Date.UTC(2026, 10, 3, 7), pos: 'lying', len: 120, m }], sessions: [] };
+    ${lift('function csvText')}\nglobalThis.out = csvText();`, ctx);
+  const [head, ...rows] = ctx.out.trim().split('\n'), cols = head.split(','), at = (row, c) => row.split(',')[cols.indexOf(c)];
+  assert.deepEqual(cols.slice(-2), ['control_pause_s', 'control_pause_calm']);
+  assert.deepEqual(rows.map(r => [at(r, 'control_pause_s'), at(r, 'control_pause_calm')]), [['24', 'yes'], ['40', 'no (held too long)'], ['', '']]);
+});
+
+test('control pause chart: one point per morning (the calm one), hollow when held too long, the usual line from the 7th', () => {
+  const DAYMS = 86400000, now = Date.UTC(2026, 10, 28, 12);
+  const ctx = vm.createContext({ Date, Math, Number, Intl });
+  vm.runInContext(`${coreCode}\n${cpCode}
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const S = { readings: [] };
+    ${line('const cpResults')}\n${lift('function lineChart')}\n${lift('function cpTrendHtml')}\nglobalThis.api = { S, cpTrendHtml };`, ctx);
+  const { S, cpTrendHtml } = ctx.api;
+  assert.equal(cpTrendHtml(now), '', 'nothing before the first one');
+  const morning = (d, s, calm, h = 7) => ({ t: now - d * DAYMS - (12 - h) * 3600e3, type: 'morning', cp: { s, calm } });
+  S.readings.push(morning(10, 20, true), morning(9, 50, false), morning(9, 22, true, 8), morning(8, 60, false), morning(7, 21, true), { t: now, type: 'spot', cp: { s: 99, calm: true } });
+  let h = cpTrendHtml(now);
+  assert.match(h, /Your usual value appears after 7 mornings \(3 so far\)/);
+  assert.equal((h.match(/<circle class="pt/g) || []).length, 4, 'one point per morning; the spot check is never counted');
+  assert.equal((h.match(/class="pt hollow"/g) || []).length, 1, 'the morning held too long, alone that day');
+  assert.ok(!/<path class="avg"/.test(h), 'no usual line before 7 calm results');
+  for (let d = 6; d >= 1; d--) S.readings.push(morning(d, 20 + d, true));
+  h = cpTrendHtml(now);
+  assert.match(h, /Usually about \d+ s · latest 21 s/);
+  assert.match(h, /<path class="avg"/, 'the usual line');
+  assert.match(h, /<span><i style="background:var\(--accent\);height:3px"><\/i>your usual<\/span>/);
+});

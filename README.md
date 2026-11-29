@@ -62,5 +62,8 @@ Garmin, HRM-Dual and HRM-Pro of Garmin Ltd.; Wahoo and TICKR of Wahoo Fitness; C
 with any of them.
 
 ## Licence
-Copyright © 2026 Anonaconda Code Lab. Free software under the [GNU GPL v3 or later](LICENSE). Embedded fonts (SIL Open
+Copyright © 2026 Anonaconda Code Lab. The code is written with Claude; since October 2026 every commit names Claude as
+its author. The owner designs and tests the app.
+
+Free software under the [GNU GPL v3 or later](LICENSE). Embedded fonts (SIL Open
 Font License 1.1) and the Android app's components (MIT and Apache-2.0) are listed in [NOTICE.md](NOTICE.md).

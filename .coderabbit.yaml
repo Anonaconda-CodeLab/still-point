@@ -34,12 +34,22 @@ reviews:
         settings go in localStorage. The page is one self-contained file built by build.mjs (fonts, styles and
         scripts inlined), so script-src allows 'unsafe-inline'; escaping is the defence against injected markup.
         Focus on privacy (nothing may be sent anywhere), untrusted input reaching the page unescaped, and the
-        correctness of the HRV maths. It is a wellness tool, not a medical device.
+        correctness of the HRV maths. It is a wellness tool, not a medical device. Every third-party component that
+        ships (fonts, code, anything bundled into the APK) must be credited with its full licence text in NOTICE.md,
+        on the Licences screen and in licences.txt / licences-android.txt: flag anything added without one.
     - path: "src/app.js"
       instructions: |
         History files (JSON), Elite HRV exports (.txt or .zip) and strap names are untrusted: every field must be
-        checked on import (cleanReadingIn, cleanSessionIn) and must never reach innerHTML without esc(). Check the
+        checked on import (cleanReadingIn, cleanCpIn, cleanSessionIn) and must never reach innerHTML without esc(). Check the
         zip reader's bounds and its size limits, and that the CSV export can't carry spreadsheet formulas.
+    - path: "src/control-pause.js"
+      instructions: |
+        The control pause, a gentle breath-hold test, as a self-contained module other studio apps copy unchanged: it
+        must use no imports, storage, network or Still Point globals (a test checks). Agreed design: no seconds shown
+        during the hold; the whole screen is the Stop button; under 3 s is a mis-tap; 2 minutes at most; leaving the
+        page discards the hold; a "not calm" answer is kept but left out of the usual value (median of the last 7 calm
+        results) and the trend. Check the timing, that every path ends the hold (timers, listeners, screen awake), and
+        that the safety wording makes no medical claims.
     - path: "src/core.js"
       instructions: |
         HRV maths (RMSSD, SDNN, ln RMSSD score, artefact rejection, breathing rate, standing test, resonance test,

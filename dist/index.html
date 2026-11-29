@@ -212,6 +212,9 @@ small.opt{font-weight:400;color:var(--muted);margin-left:6px;font-size:12px}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px dotted var(--line);padding-bottom:5px;font-size:14px}
 .kv:last-child{border-bottom:none;padding-bottom:0}
 .kv b{font-family:var(--f-mono);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* your nervous system: words, not numbers, so they use the text font and may wrap */
+.nervous .kv b{font-family:var(--f-sans);font-weight:600;white-space:normal;text-align:right}
+.nervous .kv small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .fine{font-size:12.5px;color:var(--muted);margin:0;line-height:1.45}
 
 /* breathing session: quiet, full-bleed */
@@ -367,10 +370,67 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
 .donate{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .donate p{margin:0}
 .donate .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* LINE's built-in browser (web only): open the page in the phone's own browser (as Lead One and Remark) */
+.line-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--accent);color:var(--fg);font-size:14px}
+.line-bar .btn{flex:none;text-decoration:none}
+
+/* Licences screen (as Lead One 1.8.5 and Flatbed 1.0.3) */
+.licences{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--f-mono);font-size:12px;line-height:1.5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
+.licences-head{font-size:16px;margin:22px 0 10px}
+.lic-toc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.lic-toc p{margin:6px 0 8px;color:var(--muted);font-size:14px}
+.lic-list{list-style:none;margin:0;padding:0}
+.lic-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line)}
+.lic-list li:first-child{border-top:0}
+.lic-list a{color:var(--fg);text-decoration:none;font-weight:500}
+.lic-list a:hover,.lic-list a:focus-visible{text-decoration:underline}
+.lic-list span{color:var(--muted);font-size:14px}
+.lic{margin-bottom:18px}
+.lic h3{font-size:14px;margin:0 0 8px}
+.lic-top{display:inline-block;margin-top:8px;font-size:14px;color:var(--muted)}
+.lic:focus,.lic-toc:focus{outline:none}
+
+/* control pause on the result (the test's own screens are styled by control-pause.css) */
+.cp-res{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cp-res b{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.cp-res span{font-size:14px;color:var(--muted)}
+.cp-guide{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;font-size:12px;font-family:var(--f-mono);text-align:center}
+.cp-guide span{padding:5px 0;border-radius:6px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--muted)}
+.cp-guide span.on{background:var(--accent);color:var(--accent-fg);font-weight:500}
+.chart .pt.hollow{fill:var(--surface);stroke:var(--fg);stroke-width:1.5}
+
+/* Copyright (C) 2026 Anonaconda Code Lab · SPDX-License-Identifier: GPL-3.0-or-later
+   The control pause's screens (control-pause.js). Uses the host app's colours when it has them (--fg, --muted, --bg,
+   --surface, --line, --accent) and the host's .btn buttons; the fallbacks keep it readable anywhere. */
+.ctp{display:flex;flex-direction:column;gap:12px;padding:8px 2px 24px;color:var(--fg,#16201f);text-align:left}
+.ctp h2,.ctp p{text-align:left}
+.ctp h2{font-size:20px;margin:6px 0 0;line-height:1.3}
+.ctp p{margin:0;line-height:1.5}
+.ctp-lead{font-size:16px}
+.ctp-strong{font-weight:600}
+.ctp-fine{font-size:14px;color:var(--muted,#5d6b69)}
+.ctp-steps,.ctp-safety{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;line-height:1.5}
+.ctp-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;justify-content:flex-start}
+.ctp-time{font-size:56px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;margin:4px 0}
+/* the hold: the whole screen is one button, with a still circle (no pulsing: nothing should pace the breath) */
+.ctp-hold{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));border:0;margin:0;cursor:pointer;
+  background:var(--bg,#f4f6f5);color:var(--fg,#16201f);font:inherit;text-align:center;-webkit-tap-highlight-color:transparent}
+.ctp-hold:focus{outline:none}
+.ctp-hold:focus-visible{outline:2px solid color-mix(in srgb,var(--accent,#2b6f68) 35%,transparent);outline-offset:-10px}
+.ctp-circle{width:min(56vw,220px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--accent,#2b6f68) 16%,transparent);
+  border:2px solid color-mix(in srgb,var(--accent,#2b6f68) 45%,transparent)}
+.ctp-hold-main{font-size:19px;font-weight:600;max-width:24ch;line-height:1.35}
+.ctp-hold-sub{font-size:15px;color:var(--muted,#5d6b69)}
 </style>
 </head><body>
 <!-- Copyright (C) 2026 Anonaconda Code Lab · SPDX-License-Identifier: GPL-3.0-or-later -->
 <main id="app">
+  <div id="lineBar" class="line-bar web-only" role="note" hidden>
+    <span>LINE's built-in browser can't connect to your strap or save files.</span>
+    <a id="lineOpen" class="btn primary" href="?openExternalBrowser=1">Open in your browser</a>
+  </div>
   <header class="bar">
     <div class="brand">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="10" fill="var(--accent)"/><circle cx="16" cy="16" r="9.2" fill="none" stroke="var(--accent-fg)" stroke-width="1.6" opacity=".45"/><circle cx="16" cy="16" r="5" fill="var(--accent-fg)"/></svg>
@@ -476,6 +536,9 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
     </div>
     <button id="btnCancelReading" class="btn ghost" style="align-self:center">Cancel reading</button>
   </section>
+
+  <!-- CONTROL PAUSE (optional, after a morning reading; the screens come from control-pause.js) -->
+  <section id="scrCP" class="screen" hidden><div id="cpMount"></div></section>
 
   <!-- READING RESULT -->
   <section id="scrResult" class="screen" hidden>
@@ -592,17 +655,454 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
     <div class="card">
       <div class="dev-name">Options</div>
       <label class="switch"><input type="checkbox" id="optTraining"><span class="track"><span class="knob"></span></span><span>Training guidance <small class="opt">a suggestion for today’s training on morning results</small></span></label>
+      <label class="switch"><input type="checkbox" id="optCP"><span class="track"><span class="knob"></span></span><span>Add a control pause after the morning reading <small class="opt">a short, gentle breath-hold test, after the HRV reading (see the user manual)</small></span></label>
       <div id="installRow" hidden><button id="btnInstall2" class="btn">Install app on this phone</button></div>
     </div>
     <div class="links">
       <button id="btnHelp" class="row-btn"><span>User manual<small>Readings, the standing test, breathing and your baseline</small></span><span class="chev">›</span></button>
     </div>
     <div class="card" id="aboutCard">
-      <div><div class="dev-name">About Still Point</div><div class="dev-meta">Version 1.0.2 · free and open source (GNU GPL v3) · runs entirely on this device</div></div>
+      <div><div class="dev-name">About Still Point</div><div class="dev-meta">Version 1.0.3 · free and open source (GNU GPL v3) · runs entirely on this device</div></div>
       <p class="dev-meta" style="margin:0">© 2026 Anonaconda Code Lab. You may use, share and modify this app under the GNU General Public License v3 or later; it comes with no warranty. Independent software, not affiliated with Polar Electro or any strap maker. Not a medical device.</p>
       <p class="dev-meta" style="margin:0">Questions or problems: <a href="mailto:hello@anonacondacodelab.com">hello@anonacondacodelab.com</a>. A description or a screenshot is usually enough; please don't send exported files unless you are happy to share them, because they contain your health data.</p>
-      <div class="acts-row"><button id="btnHelp2" class="btn">User manual</button><a class="btn native-only" href="https://stillpoint.anonacondacodelab.com/android.html?v=1.0.2" rel="noopener noreferrer">Check for updates</a><a class="btn" href="https://github.com/Anonaconda-CodeLab/still-point" rel="noopener noreferrer">Source code</a><a class="btn web-only" href="/android.html">Android app</a><a class="btn coffee" href="https://ko-fi.com/anonacondacodelab" rel="noopener noreferrer">☕ Support on Ko-fi</a></div>
+      <div class="acts-row"><button id="btnHelp2" class="btn">User manual</button><button id="btnLicences" class="btn">Licences</button><a class="btn native-only" href="https://stillpoint.anonacondacodelab.com/android.html?v=1.0.3" rel="noopener noreferrer">Check for updates</a><a class="btn" href="https://github.com/Anonaconda-CodeLab/still-point" rel="noopener noreferrer">Source code</a><a class="btn web-only" href="/android.html">Android app</a><a class="btn coffee" href="https://ko-fi.com/anonacondacodelab" rel="noopener noreferrer">☕ Support on Ko-fi</a></div>
     </div>
+  </section>
+
+  <!-- LICENCES (Settings > About): every bundled component with its full licence text, generated by build.mjs -->
+  <section id="scrLicences" class="screen" hidden>
+    <div class="acts-row"><button id="btnLicencesBack" class="btn">‹ Back</button></div>
+    <h2 class="licences-head" style="margin-top:4px">Licences</h2>
+    <div id="licTop" class="lic-toc" tabindex="-1"><p>Still Point 1.0.3 itself: GNU General Public License v3 or later. Built into it:</p><ul class="lic-list"><li><a href="#lic-1" data-lic="lic-1">Instrument Sans typeface</a><span>SIL Open Font License 1.1</span></li><li><a href="#lic-2" data-lic="lic-2">IBM Plex Mono typeface</a><span>SIL Open Font License 1.1</span></li></ul><div class="native-only"><p>Added by the Android app:</p><ul class="lic-list"><li><a href="#lic-a1" data-lic="lic-a1">Capacitor 8.5.3 (@capacitor/android and @capacitor/core)</a><span>MIT</span></li><li><a href="#lic-a2" data-lic="lic-a2">Capacitor Bluetooth Low Energy plugin 8.3.0 (@capacitor-community/bluetooth-le)</a><span>MIT</span></li><li><a href="#lic-a3" data-lic="lic-a3">Apache Cordova Android framework 14.0.1 (in Capacitor)</a><span>Apache License 2.0</span></li><li><a href="#lic-a3" data-lic="lic-a3">AndroidX libraries (appcompat, core, core-ktx, core-splashscreen, activity, fragment, coordinatorlayout, webkit, and the libraries they use)</a><span>Apache License 2.0</span></li><li><a href="#lic-a3" data-lic="lic-a3">Kotlin standard library (used by AndroidX and the Bluetooth plugin)</a><span>Apache License 2.0</span></li><li><a href="#lic-a4" data-lic="lic-a4">Apache Cordova: its NOTICE file</a><span>Apache License 2.0 notice</span></li></ul></div></div><section class="lic" id="lic-1" tabindex="-1"><h3>Instrument Sans typeface</h3><pre class="licences" translate="no">Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans) InstrumentSans-Italic[wdth,wght].ttf: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.</pre><a class="lic-top" href="#licTop" data-lic="licTop">↑ Back to the list</a></section><section class="lic" id="lic-2" tabindex="-1"><h3>IBM Plex Mono typeface</h3><pre class="licences" translate="no">Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ThinItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ExtraLight.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ExtraLightItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Light.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-LightItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Regular.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Italic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Medium.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-MediumItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-SemiBold.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-SemiBoldItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Bold.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-BoldItalic.ttf: Copyright 2017 IBM Corp. All rights reserved.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.</pre><a class="lic-top" href="#licTop" data-lic="licTop">↑ Back to the list</a></section><div class="native-only"><h2 class="licences-head">In the Android app</h2><section class="lic" id="lic-a1" tabindex="-1"><h3>Capacitor 8.5.3 (@capacitor/android and @capacitor/core)</h3><pre class="licences" translate="no">MIT License
+
+Copyright (c) 2017-present Drifty Co.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre><a class="lic-top" href="#licTop" data-lic="licTop">↑ Back to the list</a></section><section class="lic" id="lic-a2" tabindex="-1"><h3>Capacitor Bluetooth Low Energy plugin 8.3.0 (@capacitor-community/bluetooth-le)</h3><pre class="licences" translate="no">MIT License
+
+Copyright (c) 2021 Capacitor plugin for Bluetooth Low Energy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre><a class="lic-top" href="#licTop" data-lic="licTop">↑ Back to the list</a></section><section class="lic" id="lic-a3" tabindex="-1"><h3>Apache Cordova Android framework 14.0.1 (in Capacitor)<br>AndroidX libraries (appcompat, core, core-ktx, core-splashscreen, activity, fragment, coordinatorlayout, webkit, and the libraries they use)<br>Kotlin standard library (used by AndroidX and the Bluetooth plugin)</h3><pre class="licences" translate="no">Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "{}"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright {yyyy} {name of copyright owner}
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.</pre><a class="lic-top" href="#licTop" data-lic="licTop">↑ Back to the list</a></section><section class="lic" id="lic-a4" tabindex="-1"><h3>Apache Cordova: its NOTICE file</h3><pre class="licences" translate="no">Apache Cordova
+Copyright 2015-2020 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).</pre><a class="lic-top" href="#licTop" data-lic="licTop">↑ Back to the list</a></section></div>
+    <div class="acts-row"><button id="btnLicencesBack2" class="btn">‹ Back</button></div>
   </section>
 
   <!-- HELP / USER MANUAL (generated from docs/MANUAL.md) -->
@@ -627,6 +1127,10 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
 <p><b>Get the most from it:</b> read at the same time each morning, soon after waking, after the bathroom and before coffee, food or exercise, in the same position. Consistency matters far more than the exact routine you choose.</p>
 <h3>Your result</h3>
 <ul><li><b>HRV score</b>: lnRMSSD on a 0–100 scale (lnRMSSD × 100 / 6.5). Several apps use a similar scale, but the numbers are not interchangeable between apps.</li><li><b>lnRMSSD</b> and <b>RMSSD</b>: the standard short-reading HRV measure, from the strap's own beat-to-beat intervals.</li><li><b>Heart rate</b>: average over the reading.</li><li><b>Breathing</b>: about how many breaths a minute you took (3 to 30). It is estimated from your heart rhythm, which rises and falls slightly with each breath, so it is approximate and may be missing if your rhythm didn't show a clear pattern.</li><li><b>Signal</b>: beats that differ by more than 20 % from their neighbours (a missed or extra beat, or a strap glitch) are left out. If more than 10 % are left out, the reading is marked noisy and does not count towards your baseline. During a reading, the <b>Signal</b> box shows the quality of the last few dozen beats (good, fair or poor).</li><li><b>Strap</b>: the strap's model is saved with each reading (just the model, such as &quot;Polar H10&quot;, not its serial number).</li></ul>
+<h3>Your nervous system</h3>
+<p>Two sides of your nervous system steer your heart. The <b>rest-and-recover</b> side (parasympathetic, through the vagus nerve) slows it and lets the gap between beats vary with each breath. The <b>fight-or-flight</b> side (sympathetic) speeds it up and evens the beats out. Once your baseline is ready, each clean morning reading shows both, compared with your own usual:</p>
+<ul><li><b>Rest and recover</b>: from your HRV. RMSSD is a well-established measure of this side, so this is the reliable one: about usual, more or less active than usual, or much more or less.</li><li><b>Fight or flight</b>: no measure from heartbeats shows this side reliably (the &quot;stress balance&quot; ratios some apps show, such as LF/HF, have been largely discredited), so the app only hints at it: a resting heart rate 5 bpm or more above your usual suggests it may be more active.</li></ul>
+<p>A short line then sums up the balance. A quieter rest-and-recover side with a faster heart is the classic sign that your body is under strain (hard training, short sleep, alcohol, illness or stress); a stronger rest-and-recover side usually means good recovery. One morning means little on its own: look at the next few. Spot checks and noisy readings don't show this section.</p>
 <h3>Your reading, beat by beat</h3>
 <p>Every result shows the whole reading as a heart-rate trace with the same teal and lavender shading (the faded strip at the start is the settle period). A standing test gets its own trace with the moment you stood up and your peak heart rate marked.</p>
 <p>Next to it, the <b>beat-to-beat pattern</b> plots each beat against the next (a Poincaré plot). A wide, round cloud means a lot of variation from beat to beat (higher HRV); a narrow cloud along the diagonal means less. Grey rings are beats that were left out.</p>
@@ -651,7 +1155,18 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
 <h2>The standing test</h2>
 <p>Choose <b>Morning reading + standing test</b> (from lying or sitting). It uses your morning position and length, so the reading part joins your baseline as usual. After the reading, a chime asks you to <b>stand up calmly</b> and stay standing, still, for 2 minutes. You'll see:</p>
 <ul><li><b>Peak after standing</b>: your highest heart rate in the first 30 seconds, and how far it rose.</li><li><b>Standing, last minute</b>: where your heart rate settled, compared with lying or sitting.</li><li><b>30:15 ratio</b>: the longest beat interval around the 30th beat after standing divided by the shortest around the 15th. It reflects how quickly your heart rate comes back down after the initial jump.</li></ul>
+<p>On standing, the rest-and-recover side first lets go (the quick jump), then the fight-or-flight side holds your heart rate up to keep your blood pressure steady; the 30:15 ratio shows how promptly the rest-and-recover side brakes it again.</p>
 <p>Compare these with your own earlier tests; Trends charts them over time.</p>
+<h2>The control pause (optional)</h2>
+<p>The control pause is a short, gentle breath hold after a normal breath out, from the Buteyko breathing method (also known as the BOLT score). The method takes a longer comfortable pause as a sign of calmer, lighter everyday breathing, and it makes a simple morning number to follow alongside your HRV. It is a wellness exercise, not a medical test, and it is <b>off unless you switch it on</b>: <b>Settings → Options → Add a control pause after the morning reading</b>.</p>
+<p>It comes after the morning reading has finished, never during it, so it can't disturb the measurement. After a standing test, sit down comfortably first. Spot checks don't offer it. You can tap <b>Skip today</b> at any point.</p>
+<div class="callout"><p><b>Before your first control pause.</b> Don't do it if you are pregnant, or have a heart condition, epilepsy or high blood pressure, unless your doctor says it is fine. Keep it gentle: stop at the first urge to breathe, never strain. If you feel dizzy or unwell, stop and breathe normally. It is a wellness exercise, not a medical test. The app shows this note before your first control pause and asks you to confirm it once.</p></div>
+<p>How to take it:</p>
+<ol><li>Sit upright and breathe normally through your nose for a moment.</li><li>Breathe out normally, without pushing, pinch your nose and tap <b>Start</b>.</li><li>Tap anywhere on the screen at the <b>first definite urge to breathe</b>: a swallow, a tightening in the throat, a twitch of the tummy. <b>Not as long as you can hold.</b> The screen shows no seconds while you hold, only a still circle, so there is nothing to race.</li><li>Let go of your nose and breathe in gently through it. The app shows the time and asks: <b>Was your first breath in calm?</b></li></ol>
+<p>A calm first breath, like a normal one, means the pause was measured well. If you needed a big breath in, you held a little too long: the result is kept, marked <i>held too long</i>, and left out of your usual value and the trend line. A tap under 3 seconds counts as a mis-tap and isn't saved; a hold stops by itself at 2 minutes with a soft tone. Leaving the app during the hold (screen off, another app) cancels the test.</p>
+<p>The time is saved with the morning reading: <b>Save reading</b> keeps both, <b>Discard</b> drops both. The result shows:</p>
+<ul><li><b>The time</b> in seconds and your answer.</li><li><b>Your usual</b>: the middle value (median) of your last 7 calm results, and today's difference from it. Until you have 7, it says how many mornings you have so far.</li><li><b>A training guide</b>: the bands breathing teachers use (Oxygen Advantage's: under 10, 10–20, 20–30 and 30–40 seconds, with 40 as their advanced training target), with today's band highlighted. It is a teachers' guide, not a health measure; your own trend matters most.</li></ul>
+<p><b>Trends</b> charts each morning's control pause beside your HRV and resting heart rate, on the same dates, from the first one: filled points for calm results, hollow ones for those held too long (left out), and from the 7th calm result a line for your usual value. If you take more than one in a morning, the calm one counts.</p>
 <h2>Breathe</h2>
 <p>Choose a <b>rhythm</b> and a length:</p>
 <ul><li><b>Longer out</b> (40 % in, 60 % out, the more relaxing choice) or <b>Even</b>, with a <b>pace</b> from 3 to 7 breaths a minute in half steps.</li><li><b>Box 4-4-4-4</b>: in 4 s, hold 4 s, out 4 s, hold 4 s.</li><li><b>4-7-8</b>: in 4 s, hold 7 s, out 8 s.</li><li><b>Custom</b>: set your own breath in, hold, breath out and hold, from 1 to 20 seconds (holds from 0) in half-second steps.</li></ul>
@@ -673,7 +1188,7 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
 <p><b>When comments appear:</b> from your <b>8th morning reading</b> in the same position (7 earlier mornings plus today). Some need more: &quot;drifting up/down&quot; about two weeks of mornings, &quot;more up-and-down than usual&quot; at least 5 readings in the last week, &quot;heart rate up, HRV down&quot; at least 4 readings in the last week, and &quot;bigger jump on standing&quot; at least 6 standing tests. They are general wellness information, not medical advice.</p>
 <h2>Your data</h2>
 <p>Nothing is kept until you tap <b>Save</b>. Saved readings and sessions are stored in this browser on this device.</p>
-<ul><li><b>Save to file</b> (open any saved reading) saves that one reading, with all its beat-to-beat intervals, as a file.</li><li><b>Save all to file</b> (Settings, or the <b>Save all</b> button above the history list on Trends) saves every reading and breathing session, with all their beat intervals, in one backup file.</li><li><b>Save as spreadsheet</b> (Settings, or <b>Spreadsheet</b> on Trends) saves a CSV file with one row per reading and session: date, time, type, position, score, lnRMSSD, RMSSD, SDNN, heart rate, breathing rate, signal quality, standing-test results, and pace and swing for breathing. It opens in Excel, Google Sheets or LibreOffice. It is a summary, so it can't be imported back; keep the backup file for that.</li><li><b>Settings → Import history</b> brings a history file or a single reading file back in, for example on a new phone. Clearing the browser's site data deletes everything, so save a backup from time to time.</li></ul>
+<ul><li><b>Save to file</b> (open any saved reading) saves that one reading, with all its beat-to-beat intervals, as a file.</li><li><b>Save all to file</b> (Settings, or the <b>Save all</b> button above the history list on Trends) saves every reading and breathing session, with all their beat intervals, in one backup file.</li><li><b>Save as spreadsheet</b> (Settings, or <b>Spreadsheet</b> on Trends) saves a CSV file with one row per reading and session: date, time, type, position, score, lnRMSSD, RMSSD, SDNN, heart rate, breathing rate, signal quality, standing-test results, the control pause (seconds, and whether the first breath was calm), and pace and swing for breathing. It opens in Excel, Google Sheets or LibreOffice. It is a summary, so it can't be imported back; keep the backup file for that.</li><li><b>Settings → Import history</b> brings a history file or a single reading file back in, for example on a new phone. Clearing the browser's site data deletes everything, so save a backup from time to time.</li></ul>
 <h3>Moving from Elite HRV</h3>
 <p>In Elite HRV, request your data export; you'll get a download link by email. Download the .zip, then in <b>Settings → Import from Elite HRV</b> choose that .zip (or the .txt files inside it, one per reading). Pick the position you took your readings in.</p>
 <ul><li>Readings before 11:00 that last up to 5½ minutes become morning readings; later or longer ones (open readings, meditations, guided breathing) become spot checks, so they can't skew your baseline. You can switch this off.</li><li>Everything is recalculated from the beat intervals with Still Point's own method, so old and new readings are measured the same way and your baseline and trends are ready straight away. On clean readings the score matches Elite's HRV number; on readings with a skipped or extra beat it can differ by a few points, because the two apps handle such beats differently.</li><li>Imported readings are marked <b>from Elite HRV</b>. If a batch went in with the wrong position, <b>Remove all Elite HRV imports</b> in the same place takes them out again. Elite's tags and moods aren't in the export, so they don't come across.</li></ul>
@@ -707,6 +1222,172 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
 <div id="toast" role="status" hidden></div>
 
 <script>
+/* Copyright (C) 2026 Anonaconda Code Lab · SPDX-License-Identifier: GPL-3.0-or-later
+   ---------- The control pause: the studio's shared breath-hold test ----------
+   After a normal breath out, the person pinches their nose and holds until the first definite urge to breathe (not as
+   long as they can), then answers whether their first breath in was calm. Also known as the BOLT score.
+
+   Self-contained so other studio apps can use it unchanged: no imports, no storage, no network, no app globals. The
+   host app decides when to offer it, keeps the screen awake, and saves what it hands back. Still Point is its home
+   (since 1.0.3): another app copies this file and control-pause.css from Still Point, unchanged.
+
+   The design the owner agreed (5 Nov 2026):
+   - no seconds shown during the hold, only a still, calm circle; the whole screen is the Stop button;
+   - under 3 seconds is a mis-tap and isn't counted; a hold stops by itself at 2 minutes;
+   - "Was your first breath in calm?": a No is kept, marked "held too long", and left out of the usual value and trend;
+   - the usual value is the median of the last 7 calm results, shown from the 7th;
+   - the ranges are a breathing teachers' training guide (Oxygen Advantage), not a health measure;
+   - leaving the page during a hold (screen off, another app) discards the test. */
+const ControlPause = (() => {
+  'use strict';
+  const MIN_S = 3, CAP_S = 120, USUAL_N = 7;
+
+  /* ---------- pure helpers (tested) ---------- */
+  // the training guide's bands, in seconds: [from, to, label]; 40 s is the guide's advanced training target
+  const RANGES = [[0, 10, 'under 10 s'], [10, 20, '10–20 s'], [20, 30, '20–30 s'], [30, 40, '30–40 s'], [40, Infinity, '40 s and over']];
+  const rangeOf = s => { const i = RANGES.findIndex(([a, b]) => s >= a && s < b); return i < 0 ? null : { index: i, label: RANGES[i][2] }; };
+  const median = v => { const a = v.slice().sort((x, y) => x - y), n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : null; };
+  // results: [{ t, seconds, calm }]; only calm ones count
+  const calmOf = results => results.filter(r => r && r.calm === true && Number.isFinite(r.seconds)).sort((a, b) => a.t - b.t);
+  const trendReady = results => calmOf(results).length >= USUAL_N;
+  // the usual value: the median of the last 7 calm results, or null before there are 7
+  function usualOf(results) {
+    const c = calmOf(results);
+    return c.length >= USUAL_N ? median(c.slice(-USUAL_N).map(r => r.seconds)) : null;
+  }
+  // for a chart: each result in time order with the usual value as it stood then (null before the 7th calm result);
+  // results held too long keep their place but are marked, and don't move the usual line
+  function trendOf(results) {
+    const all = results.filter(r => r && Number.isFinite(r.seconds)).sort((a, b) => a.t - b.t), seen = [];
+    return all.map(r => {
+      if (r.calm === true) seen.push(r.seconds);
+      return { t: r.t, seconds: r.seconds, calm: r.calm === true, usual: seen.length >= USUAL_N ? median(seen.slice(-USUAL_N)) : null };
+    });
+  }
+  /* the hold's clock, kept apart from the screen so it can be tested: start(), then stop() gives
+     { status: 'short' } under 3 s, or { status: 'done', seconds, capped } (whole seconds; 120 at most) */
+  function createHold(now = () => performance.now()) {
+    let t0 = null;
+    return {
+      start() { t0 = now(); },
+      elapsed() { return t0 == null ? 0 : (now() - t0) / 1000; },
+      stop() {
+        if (t0 == null) return { status: 'none' };
+        const s = (now() - t0) / 1000; t0 = null;
+        if (s < MIN_S) return { status: 'short', exact: s };
+        const capped = s >= CAP_S;
+        return { status: 'done', seconds: capped ? CAP_S : Math.round(s), capped, exact: s };
+      }
+    };
+  }
+
+  /* ---------- the texts (in one place, so every app says the same) ---------- */
+  const TEXT = {
+    title: 'Control pause',
+    safetyTitle: 'Before your first control pause',
+    safety: [
+      'The control pause is a gentle breath hold after a normal breath out. It is a wellness exercise, not a medical test.',
+      'Don’t do it if you are pregnant, or have a heart condition, epilepsy or high blood pressure, unless your doctor says it is fine.',
+      'Keep it gentle: stop at the first urge to breathe, never strain.',
+      'If you feel dizzy or unwell, stop and breathe normally.'
+    ],
+    understand: 'I understand',
+    seated: 'Sit down comfortably first.',
+    before: 'Sit upright and breathe normally through your nose for a moment.',
+    steps: ['Breathe out normally, without pushing.', 'Pinch your nose and tap Start.',
+      'Tap anywhere at the first definite urge to breathe: a swallow, a tightening in the throat, a twitch of the tummy.'],
+    notLong: 'Not as long as you can hold.',
+    gentle: 'Keep it gentle. Stop if you feel unwell.',
+    start: 'Start', skip: 'Skip today', again: 'Try again',
+    holdMain: 'Tap anywhere at the first definite urge to breathe',
+    holdSub: 'Not as long as you can hold.',
+    holdLabel: 'Stop: tap at the first urge to breathe',
+    short: 'Too short to count. Try again?',
+    shortSub: 'Holds under 3 seconds are taken as a mis-tap.',
+    interrupted: 'The test was interrupted. Try again when you’re ready.',
+    release: 'Release your nose and breathe in gently through it.',
+    capped: 'Stopped at 2 minutes.',
+    calmQ: 'Was your first breath in calm?',
+    calmHint: 'Calm means like a normal breath. If you needed a big breath in, you held a little too long: the result is kept but left out of your usual value.',
+    yes: 'Yes, calm', no: 'No, I needed a big breath',
+    seconds: s => `${s} s`
+  };
+
+  /* ---------- the screens ---------- */
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+    for (const k of kids) if (k != null) e.append(k);
+    return e;
+  }
+  /* mount(container, options) runs the test in the container and calls back:
+     - onResult({ startedAt, seconds, calm, capped }) when it is answered; onCancel() if skipped;
+     - onAck() when the safety note is confirmed (shown first if options.ack is false; the host remembers it);
+     - onHold(true/false) when a hold starts and ends (the host keeps the screen awake); tone() at the 2-minute stop.
+     options.seated adds "Sit down comfortably first" (after a standing test). Returns { cancel() }. */
+  function mount(root, o = {}) {
+    const now = o.now || (() => performance.now()), clock = createHold(now);
+    let capTimer = null, holding = false, startedAt = 0, done = false;
+    const screen = (...kids) => { root.replaceChildren(el('div', { class: 'ctp' }, ...kids)); const f = root.querySelector('[data-focus]'); if (f) f.focus(); };
+    const btn = (label, cls, fn, focus) => el('button', Object.assign({ type: 'button', class: 'btn ' + cls, onclick: fn }, focus ? { 'data-focus': '' } : {}), label);
+    const skipBtn = () => btn(TEXT.skip, 'ghost', cancel);
+    const endHold = () => { holding = false; clearTimeout(capTimer); capTimer = null; document.removeEventListener('visibilitychange', onHide); o.onHold && o.onHold(false); };
+    function onHide() { if (holding && document.visibilityState === 'hidden') { endHold(); clock.stop(); interrupted(); } }
+    function cancel() { if (done) return; if (holding) { endHold(); clock.stop(); } done = true; o.onCancel && o.onCancel(); }
+    function safety() {
+      screen(el('h2', {}, TEXT.safetyTitle), el('ul', { class: 'ctp-safety' }, ...TEXT.safety.map(t => el('li', {}, t))),
+        el('div', { class: 'ctp-acts' }, btn(TEXT.understand, 'primary', () => { o.onAck && o.onAck(); before(); }, true), skipBtn()));
+    }
+    function before() {
+      screen(el('h2', {}, TEXT.title),
+        el('p', { class: 'ctp-lead' }, o.seated ? TEXT.seated + ' ' : '', TEXT.before),
+        el('ol', { class: 'ctp-steps' }, ...TEXT.steps.map(t => el('li', {}, t))),
+        el('p', { class: 'ctp-strong' }, TEXT.notLong),
+        el('p', { class: 'ctp-fine' }, TEXT.gentle),
+        el('div', { class: 'ctp-acts' }, btn(TEXT.start, 'primary', hold, true), skipBtn()));
+    }
+    function hold() {
+      // the whole screen is the Stop button; nothing counts on it, so nothing invites holding longer
+      startedAt = Date.now(); clock.start(); holding = true;
+      document.addEventListener('visibilitychange', onHide);
+      o.onHold && o.onHold(true);
+      const stopBtn = el('button', { type: 'button', class: 'ctp-hold', 'aria-label': TEXT.holdLabel, 'data-focus': '', onclick: stop },
+        el('span', { class: 'ctp-circle', 'aria-hidden': 'true' }),
+        el('span', { class: 'ctp-hold-main' }, TEXT.holdMain), el('span', { class: 'ctp-hold-sub' }, TEXT.holdSub));
+      screen(stopBtn);
+      capTimer = setTimeout(() => { if (holding) { o.tone && o.tone(); stop(); } }, CAP_S * 1000);
+    }
+    function stop() {
+      if (!holding) return;
+      endHold();
+      const r = clock.stop();
+      if (r.status === 'short') return short();
+      after(r);
+    }
+    function short() {
+      screen(el('h2', {}, TEXT.short), el('p', { class: 'ctp-fine' }, TEXT.shortSub),
+        el('div', { class: 'ctp-acts' }, btn(TEXT.again, 'primary', before, true), skipBtn()));
+    }
+    function interrupted() {
+      screen(el('h2', {}, TEXT.title), el('p', { class: 'ctp-lead' }, TEXT.interrupted),
+        el('div', { class: 'ctp-acts' }, btn(TEXT.again, 'primary', before, true), skipBtn()));
+    }
+    function after(r) {
+      const answer = calm => { if (done) return; done = true; o.onResult && o.onResult({ startedAt, seconds: r.seconds, calm, capped: r.capped }); };
+      screen(el('p', { class: 'ctp-lead' }, TEXT.release),
+        el('div', { class: 'ctp-time', translate: 'no' }, TEXT.seconds(r.seconds)),
+        r.capped ? el('p', { class: 'ctp-fine' }, TEXT.capped) : null,
+        el('h2', {}, TEXT.calmQ), el('p', { class: 'ctp-fine' }, TEXT.calmHint),
+        el('div', { class: 'ctp-acts' }, btn(TEXT.yes, 'primary', () => answer(true), true), btn(TEXT.no, '', () => answer(false))));
+    }
+    if (o.ack === false) safety(); else before();
+    return { cancel };
+  }
+
+  return { mount, createHold, usualOf, trendOf, trendReady, rangeOf, RANGES, TEXT, MIN_S, CAP_S, USUAL_N };
+})();
+globalThis.ControlPause = ControlPause;
+
 /* ===== Still Point · HRV maths (no DOM, testable in Node) =====
    Copyright (C) 2026 Anonaconda Code Lab
    SPDX-License-Identifier: GPL-3.0-or-later
@@ -895,6 +1576,19 @@ function baselineAt(days, at) {
   };
 }
 function baseline(readings, pos, at = Date.now()) { return baselineAt(dailySeries(readings, pos), at); }
+/* The two sides of the nervous system that steer the heart, read from a morning baseline (b = baseline(...)).
+   Rest and recover (parasympathetic, vagal): RMSSD tracks it well, so today's lnRMSSD is compared with the usual
+   range (the same bands as the rest of the app: ±0.5 SD is usual, beyond ±1.5 SD unusual).
+   Fight or flight (sympathetic): no measure from heartbeats shows it reliably (LF/HF "stress balance" ratios don't),
+   so it is only hinted at from resting heart rate, 5 bpm or more above usual (the same threshold as the verdict). */
+function nervousOf(b) {
+  if (!b || !b.ready || !b.today || !fin(b.todayZ)) return null;
+  const z = b.todayZ, hrUp = fin(b.hrDelta) && b.hrDelta >= 5;
+  const para = z > 1.5 ? 'much-higher' : z > 0.5 ? 'higher' : z < -1.5 ? 'much-lower' : z < -0.5 ? 'lower' : 'usual';
+  const low = z < -0.5, high = z > 0.5;
+  const balance = low && hrUp ? 'strain' : low ? 'para-low' : high && hrUp ? 'mixed' : high ? 'para-high' : hrUp ? 'hr-up' : 'usual';
+  return { z, para, hrUp, hrDelta: b.hrDelta, balance };
+}
 /* chart data: each day with its value, the rolling 7-day average and the normal range at that day */
 function trend(readings, pos, at = Date.now(), span = 60) {
   const days = dailySeries(readings, pos).filter(d => d.t >= dayStart(at) - (span - 1) * DAY && d.t < dayStart(at) + DAY), all = dailySeries(readings, pos);
@@ -1270,7 +1964,7 @@ function letSleep() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.act) keepAwake(); });
 
 /* ---------- settings ---------- */
-const DEFAULTS = { pos: 'lying', len: 120, ortho: false, pace: 6, ratio: 0.4, rhythm: '', custom: { tin: 4, h1: 0, tout: 6, h2: 0 }, dur: 10, medLen: 10, sound: true, vibe: false, resPace: null, training: true };
+const DEFAULTS = { pos: 'lying', len: 120, ortho: false, pace: 6, ratio: 0.4, rhythm: '', custom: { tin: 4, h1: 0, tout: 6, h2: 0 }, dur: 10, medLen: 10, sound: true, vibe: false, resPace: null, training: true, cp: false, cpAck: false };
 function getSettings() { let s = {}; try { s = JSON.parse(localStorage.getItem('stillpoint.settings') || '{}') || {}; } catch (e) {} return Object.assign({}, DEFAULTS, s); }
 function patchSettings(p) { try { localStorage.setItem('stillpoint.settings', JSON.stringify(Object.assign(getSettings(), p))); } catch (e) {} }
 
@@ -1601,7 +2295,27 @@ async function finishReading() {
   const r = computeReading({ id: 'r' + a.wall, t: a.wall + SETTLE * 1000, type: a.type, pos: a.pos, len: a.len, settle: SETTLE, standAt: a.standAt, rr: a.list });
   r.strap = a.strap;   // the strap's model (no serial number), so a baseline that mixes straps can be pointed out
   if (r.m.beats < 30 || !fin(r.m.ln)) { toast('Not enough clean beats were received. Check the strap is moist and snug, then try again.', 7000); show('scrSetup'); return; }
-  S.pending = r; S.resultBack = 'scrToday'; openResult(r.id);
+  S.pending = r; S.resultBack = 'scrToday';
+  if (getSettings().cp === true && r.type !== 'spot') { startControlPause(r); return; }
+  openResult(r.id);
+}
+/* the control pause (Settings: off by default): after a morning reading has finished, never during it; after a standing
+   test the person sits down first. Its result is saved with the reading (Save reading / Discard cover both). */
+function cpAwake(on) {
+  if (NATIVE) { AppNative.keepScreenOn(on); return; }
+  if (on) { try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { S.cpWake = w; }).catch(() => {}); } catch (e) {} }
+  else { try { S.cpWake && S.cpWake.release(); } catch (e) {} S.cpWake = null; }
+}
+function startControlPause(r) {
+  show('scrCP');
+  S.cp = ControlPause.mount($('#cpMount'), {
+    seated: r.standAt != null, ack: getSettings().cpAck === true,
+    onAck: () => patchSettings({ cpAck: true }),
+    onHold: on => cpAwake(on),
+    tone: () => chime(392, false),
+    onResult: x => { S.cp = null; r.cp = { t: x.startedAt, s: x.seconds, calm: x.calm, capped: x.capped }; openResult(r.id); },
+    onCancel: () => { S.cp = null; openResult(r.id); }
+  });
 }
 
 /* ---------- reading result ---------- */
@@ -1735,9 +2449,10 @@ function explainHtml(r, b) {
     P.push('The strap had trouble picking up a clean signal this time, so the numbers may not reflect how you really are. Moisten the electrodes, fit the strap snugly just below the chest muscles, keep still and quiet, and take another reading.');
   } else if (r.type === 'spot') {
     P.push('HRV is how much the time between your heartbeats varies. A relaxed, rested body varies the gap more; stress, effort, food, coffee and even talking make the beats more even, so HRV drops.');
-    P.push('During the day it changes from minute to minute, so a single spot check is best used to see how something affects you: before and after a breathing session, after a stressful meeting, or in the evening compared with other evenings. It doesn’t say much about your day as a whole; your morning reading does that.');
+    P.push('It mostly shows your rest-and-recover (parasympathetic) side, the part of your nervous system that calms the heart. During the day it changes from minute to minute, so a single spot check is best used to see how something affects you: before and after a breathing session, after a stressful meeting, or in the evening compared with other evenings. It doesn’t say much about your day as a whole; your morning reading does that.');
   } else {
     P.push('HRV is how much the time between your heartbeats varies. When your body is rested and relaxed, the gap shifts more from beat to beat. When it is dealing with hard training, short sleep, illness, alcohol or stress, the beats become more even and HRV drops. Your number on its own matters less than how it compares with your own usual.');
+    P.push('Two sides of your nervous system steer your heart. The rest-and-recover side (parasympathetic, through the vagus nerve) slows it and lets the gap between beats vary with each breath; the fight-or-flight side (sympathetic) speeds it up and evens the beats out. A morning HRV reading mostly shows the rest-and-recover side: higher than usual for you means it is doing more.');
     if (!b.ready) P.push(`For now the most useful thing is to take the reading the same way each morning. After ${b.need} mornings the app can tell you whether a reading is normal for you.`);
     else if (b.status === 'low') P.push('Today suggests your body is working harder than usual to recover. That doesn’t mean something is wrong. Take it as a nudge to go a bit easier today, sleep well, eat and drink properly, and see how the next few mornings look.');
     else if (b.status === 'high') P.push('Your body looks well recovered. A good day for whatever you have planned, as long as you feel good too.');
@@ -1745,8 +2460,44 @@ function explainHtml(r, b) {
     if (fin(m.hr)) P.push(`Your heart rate during the reading was ${f0(m.hr)} beats a minute.${b.ready && fin(b.hrDelta) && Math.abs(b.hrDelta) >= 3 ? ` That is ${Math.abs(Math.round(b.hrDelta))} ${b.hrDelta > 0 ? 'above' : 'below'} your usual. A resting heart rate a few beats higher than normal often goes with a lower HRV, for the same reasons.` : ' A resting heart rate a few beats above your usual often goes with a lower HRV, for the same reasons.'}`);
     if (b.ready) { const ms = Math.exp(b.mean); P.push(`For context: your usual RMSSD is about ${Math.round(ms)} ms. Published averages for healthy adults lying down range roughly from 20 to 75 ms and fall with age. Where you sit in that range mostly reflects age and genes, not how fit or healthy you are, which is why the app compares you with yourself.`); }
   }
-  if (r.o) P.push('The standing test: when you stand up, blood pools in your legs and your heart briefly speeds up to keep your blood pressure steady, then settles back down. A rise of roughly 10 to 30 beats a minute that settles within a minute or two is typical. Compared with your own earlier tests, a bigger jump or slower settling can go with fatigue, dehydration, heat or a hard training block.');
+  if (r.o) P.push('The standing test: when you stand up, blood pools in your legs and your heart briefly speeds up to keep your blood pressure steady, then settles back down. A rise of roughly 10 to 30 beats a minute that settles within a minute or two is typical. Compared with your own earlier tests, a bigger jump or slower settling can go with fatigue, dehydration, heat or a hard training block. On standing, the rest-and-recover side first lets go, then the fight-or-flight side holds your heart rate up; the 30:15 ratio shows how promptly the rest-and-recover side brakes it again.');
   return `<div class="explain"><h3>What this means</h3>${P.map(x => `<p>${esc(x)}</p>`).join('')}<p class="fine">${DISCLAIMER}</p></div>`;
+}
+/* rest and recover / fight or flight: morning readings with a ready baseline and a clean signal (see nervousOf in core.js) */
+function nervousHtml(r, b) {
+  if (r.type === 'spot' || r.m.quality === 'poor' || r.m.quality === 'short') return '';
+  const n = nervousOf(b); if (!n) return '';
+  const para = { 'much-higher': 'Much more active', higher: 'More active', usual: 'As usual', lower: 'Less active', 'much-lower': 'Much less active' }[n.para];
+  const sym = n.hrUp ? `Possibly more active<small>heart rate +${Math.round(n.hrDelta)} bpm</small>` : 'No sign of more';
+  const text = {
+    strain: 'Your body looks more in fight-or-flight mode than usual: the rest-and-recover side is quieter and your heart is beating faster. This is common after hard training, short sleep, alcohol, illness or a stressful time, and usually settles with rest.',
+    'para-low': 'The rest-and-recover side is quieter than usual this morning. Your body may still be catching up after something; see how the next few mornings look.',
+    mixed: 'Mixed signals: the rest-and-recover side is stronger than usual, but so is your heart rate. One morning like this means little; see how the next few look.',
+    'para-high': 'The rest-and-recover side is stronger than usual: usually a sign of good recovery.',
+    'hr-up': 'The rest-and-recover side is in your usual range, but your heart is beating faster than usual, which can be an early sign your body is under some strain. Worth watching over the next few mornings.',
+    usual: 'A normal balance for you: nothing stands out on either side.'
+  }[n.balance];
+  return `<div class="sub-card nervous"><h3>Your nervous system</h3>
+    <div class="kv"><span>Rest and recover<small>parasympathetic</small></span><b>${para}</b></div>
+    <div class="kv"><span>Fight or flight<small>sympathetic</small></span><b>${sym}</b></div>
+    <p style="margin:0">${text}</p>
+    <p class="fine">HRV (RMSSD) mainly shows the rest-and-recover side. No measure from heartbeats shows the fight-or-flight side reliably, so it is only hinted at from your resting heart rate. Both are compared with your own usual mornings, not with other people.</p></div>`;
+}
+/* the control pause on a morning result: the time, the calm answer, against the usual value (the median of the last 7
+   calm results before this one), and where it sits in the breathing teachers' training guide (not a health measure) */
+const cpResults = (before = Infinity) => S.readings.filter(x => x.cp && x.type !== 'spot' && x.t < before).map(x => ({ t: x.t, seconds: x.cp.s, calm: x.cp.calm }));
+function cpHtml(r) {
+  if (!r.cp || !fin(r.cp.s)) return '';
+  const s = r.cp.s, prev = cpResults(r.t), u = ControlPause.usualOf(prev), rg = ControlPause.rangeOf(s);
+  const calmN = prev.filter(x => x.calm).length + (r.cp.calm ? 1 : 0), d = fin(u) ? Math.round(s - u) : NaN;
+  const usual = fin(u) ? `<div class="kv"><span>Your usual</span><b>${Math.round(u)} s <small class="opt">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} s today</small></b></div>`
+    : `<p class="fine" style="margin:0">Your usual value appears after ${ControlPause.USUAL_N} mornings (${Math.min(calmN, ControlPause.USUAL_N)} so far).</p>`;
+  const guide = ControlPause.RANGES.map(([a, , label], i) => `<span class="${rg && rg.index === i ? 'on' : ''}">${i === ControlPause.RANGES.length - 1 ? '40+' : `${a}–${a + 10}`}</span>`).join('');
+  return `<div class="sub-card cp-card"><h3>Control pause</h3>
+    <div class="cp-res"><b translate="no">${s} s</b><span>${r.cp.calm ? 'First breath in: calm' : 'Held too long: kept, but left out of your usual value and trend'}${r.cp.capped ? '. Stopped at 2 minutes' : ''}</span></div>
+    ${r.cp.calm ? usual : ''}
+    <div class="cp-guide" aria-label="Training guide, seconds: today in the ${rg ? rg.label : ''} band">${guide}</div>
+    <p class="fine">A training guide used by breathing teachers (Oxygen Advantage’s bands, with 40 s as their advanced target), not a health measure. Your own trend matters most.</p></div>`;
 }
 /* breathing pace moves HRV: flag a reading breathed much faster or slower than usual */
 function breathNoteHtml(r) {
@@ -1817,6 +2568,8 @@ function resultHtml(r) {
     <div class="res-head">${scoreRing(m.score)}<div><h2>${typeLabel(r)}</h2><p>${esc(when(r.t))}${r.src === 'elite' ? ' · from Elite HRV' : r.strap ? ' · ' + esc(r.strap) : ''}<br>${POS[r.pos]} · ${lenTxt(r.len)} · ${q}${fin(m.br) ? ` · breathing about ${Math.round(m.br)}/min` : ''}${m.fixed ? ` · ${m.fixed} beat${m.fixed > 1 ? 's' : ''} left out` : ''}</p></div></div>
     <div class="kpis"><div><b>${f1(m.ln)}</b><span>lnRMSSD</span></div><div><b>${f0(m.rmssd)}<small>ms</small></b><span>RMSSD</span></div><div><b>${f0(m.hr)}<small>bpm</small></b><span>Heart rate</span></div></div>
     <div class="verdict ${v.cls}"><h3><i></i>${esc(v.title)}</h3><p>${esc(v.text)}</p>${r.type === 'spot' ? '' : bandHtml(b, r)}</div>
+    ${nervousHtml(r, b)}
+    ${cpHtml(r)}
     ${breathNoteHtml(r)}
     ${trainingHtml(r, b)}
     ${Array.isArray(r.rr) && r.rr.length > 20 ? waveHtml(r) : ''}
@@ -1855,8 +2608,8 @@ $('#btnResultDone').onclick = resBack;
 $('#btnResultFile').onclick = () => {
   const r = S.readings.find(x => x.id === S.openId); if (!r) return;
   const d = new Date(r.t), stamp = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
-  downloadFile(`StillPoint-reading-${stamp}.json`, JSON.stringify({ format: READING_FORMAT, version: 1, app: 'Still Point 1.0.2', exported: new Date().toISOString(),
-    reading: { id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr }, summary: { score: r.m.score, lnRMSSD: r.m.ln, rmssd: r.m.rmssd, hr: r.m.hr, quality: r.m.quality, standing: r.o } }));
+  downloadFile(`StillPoint-reading-${stamp}.json`, JSON.stringify({ format: READING_FORMAT, version: 1, app: 'Still Point 1.0.3', exported: new Date().toISOString(),
+    reading: { id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr, cp: r.cp }, summary: { score: r.m.score, lnRMSSD: r.m.ln, rmssd: r.m.rmssd, hr: r.m.hr, quality: r.m.quality, standing: r.o, controlPause: r.cp } }));
 };
 $('#btnResultDelete').onclick = async function () {
   if (!this.dataset.arm) { this.dataset.arm = 1; this.textContent = 'Tap again to delete'; setTimeout(() => { delete this.dataset.arm; this.textContent = 'Delete'; }, 3500); return; }
@@ -2132,8 +2885,22 @@ function lineChart(days, opts) {
     if (bd.length > 1) s += `<path class="band" d="M${bd.map(d => X(d.t) + ',' + Y(d.hi)).join('L')}L${bd.slice().reverse().map(d => X(d.t) + ',' + Y(d.lo)).join('L')}Z"/>`;
   }
   if (opts.line) { const ld = days.filter(d => fin(d[opts.line])); if (ld.length > 1) s += `<path class="${opts.lineCls || 'avg'}" d="M${ld.map(d => X(d.t).toFixed(1) + ',' + Y(d[opts.line]).toFixed(1)).join('L')}"/>`; }
-  if (opts.dots) for (const d of days) if (fin(d[opts.dots])) s += `<circle class="pt${fin(d.lo) && d[opts.dots] < d.lo ? ' low' : ''}" cx="${X(d.t).toFixed(1)}" cy="${Y(d[opts.dots]).toFixed(1)}" r="3"/>`;
+  if (opts.dots) for (const d of days) if (fin(d[opts.dots])) s += `<circle class="pt${fin(d.lo) && d[opts.dots] < d.lo ? ' low' : ''}${d.hollow ? ' hollow' : ''}" cx="${X(d.t).toFixed(1)}" cy="${Y(d[opts.dots]).toFixed(1)}" r="3"/>`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
+}
+/* the control pause over time, on the same 60-day axis as HRV and resting heart rate: one point per morning (the calm
+   one if there were several), hollow when held too long; the usual line (median of the last 7 calm) from the 7th */
+function cpTrendHtml(now) {
+  const all = cpResults(), byDay = new Map();
+  for (const x of all.sort((a, b) => a.t - b.t)) { const k = dayKey(x.t), p = byDay.get(k); if (!p || x.calm || !p.calm) byDay.set(k, x); }
+  const tr = ControlPause.trendOf([...byDay.values()]), shown = tr.filter(x => x.t >= dayStart(now) - 59 * DAY);
+  if (!shown.length) return '';
+  const u = ControlPause.usualOf([...byDay.values()]), last = tr[tr.length - 1], calmN = tr.filter(x => x.calm).length;
+  const meta = fin(u) ? `Usually about ${Math.round(u)} s${last.calm ? ` · latest ${last.seconds} s (${last.seconds - Math.round(u) >= 0 ? '+' : '−'}${Math.abs(last.seconds - Math.round(u))} s)` : ''}`
+    : `Your usual value appears after ${ControlPause.USUAL_N} mornings (${Math.min(calmN, ControlPause.USUAL_N)} so far)`;
+  return `<div class="card"><div><div class="dev-name">Control pause</div><div class="dev-meta">${meta}</div></div>
+      ${lineChart(shown.map(x => ({ t: x.t, v: x.seconds, a: fin(x.usual) && x.calm ? x.usual : NaN, hollow: !x.calm })), { at: now, span: 60, keys: ['v', 'a'], line: 'a', lineCls: 'avg', dots: 'v', label: 'Control pause in seconds, with your usual value' })}
+      <div class="legend"><span><i style="background:var(--fg);border-radius:50%;width:8px"></i>calm</span><span><i style="border:1.5px solid var(--fg);border-radius:50%;width:6px;height:6px;background:none"></i>held too long (left out)</span>${fin(u) ? '<span><i style="background:var(--accent);height:3px"></i>your usual</span>' : ''}</div></div>`;
 }
 /* ---------- weekly summary (Monday to Sunday) ---------- */
 function weekStart(t) { const d = new Date(dayStart(t)), k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getTime(); }
@@ -2221,6 +2988,7 @@ function renderTrends() {
       <div class="legend"><span><i style="background:var(--fg);border-radius:50%;width:8px"></i>morning reading</span><span><i style="background:var(--accent);height:3px"></i>7-day average</span><span><i style="background:color-mix(in srgb,var(--ok) 25%,transparent)"></i>usual range</span></div></div>`;
     html += `<div class="card"><div><div class="dev-name">Resting heart rate</div><div class="dev-meta">${b.ready && fin(b.hrMean) ? `Usually about ${Math.round(b.hrMean)} bpm` : 'From the same readings'}</div></div>
       ${lineChart(tr.map(d => ({ t: d.t, v: d.hr })), { at: now, span: 60, keys: ['v'], line: 'v', lineCls: 'hrl', dots: 'v', label: 'Resting heart rate' })}</div>`;
+    html += cpTrendHtml(now);
     const ot = S.readings.filter(r => r.pos === pos && r.type !== 'spot' && r.o && fin(r.o.rise) && r.t >= dayStart(now) - 59 * DAY).map(r => ({ t: r.t, v: r.o.rise, w: r.o.settle }));
     if (ot.length) html += `<div class="card"><div><div class="dev-name">Standing test</div><div class="dev-meta">Heart-rate rise on standing (line) and after 2 minutes (dots), bpm</div></div>
       ${lineChart(ot, { at: now, span: 60, keys: ['v', 'w'], line: 'v', lineCls: 'avg', dots: 'w', label: 'Heart-rate rise on standing' })}</div>`;
@@ -2244,12 +3012,26 @@ function renderTrends() {
 }
 
 /* ---------- settings, export / import ---------- */
-$('#btnSettings').onclick = () => { if (S.act || S.pending || S.pendingSess) { if (!S.act) toast('Save or discard this first.'); return; } S.settingsBack = TABS.includes(document.body.dataset.screen) ? document.body.dataset.screen : 'scrToday'; refreshCount(); $('#optTraining').checked = getSettings().training !== false; $('#installRow').hidden = !S.installEvt; eliteInfo(); show('scrSettings'); };
+$('#btnSettings').onclick = () => { if (S.act || S.pending || S.pendingSess) { if (!S.act) toast('Save or discard this first.'); return; } S.settingsBack = TABS.includes(document.body.dataset.screen) ? document.body.dataset.screen : 'scrToday'; refreshCount(); $('#optTraining').checked = getSettings().training !== false; $('#optCP').checked = getSettings().cp === true; $('#installRow').hidden = !S.installEvt; eliteInfo(); show('scrSettings'); };
 $('#btnSettingsBack').onclick = () => show(S.settingsBack || 'scrToday');
 $('#btnHelp').onclick = () => { S.helpBack = 'scrSettings'; show('scrHelp'); };
 const helpBack = () => show(S.helpBack || 'scrToday'); $('#btnHelpBack').onclick = helpBack; $('#btnHelpBack2').onclick = helpBack;
 const helpBtn2 = $('#btnHelp2'); if (helpBtn2) helpBtn2.onclick = () => { S.helpBack = 'scrSettings'; show('scrHelp'); };
+// Licences (Settings > About): back to Settings; the list at the top jumps to a licence's text, and each text back
+// (as Lead One 1.8.5 and Flatbed 1.0.3)
+$('#btnLicences').onclick = () => show('scrLicences');
+$('#btnLicencesBack').onclick = $('#btnLicencesBack2').onclick = () => show('scrSettings');
+$('#scrLicences').addEventListener('click', e => {
+  const a = e.target.closest('a[data-lic]');
+  if (!a) return;
+  e.preventDefault();
+  const t = document.getElementById(a.dataset.lic);
+  if (!t) return;
+  t.scrollIntoView({ block: 'start' });   // straight there: the texts are long, so a smooth scroll takes seconds
+  t.focus({ preventScroll: true });       // keyboard and screen-reader users go on from the text (tabindex="-1")
+});
 $('#optTraining').onchange = e => patchSettings({ training: e.target.checked });
+$('#optCP').onchange = e => patchSettings({ cp: e.target.checked });
 /* installable app */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; $('#installRow').hidden = false; if (document.body.dataset.screen === 'scrToday') renderToday(); });
 window.addEventListener('appinstalled', () => { S.installEvt = null; $('#installCard').hidden = true; $('#installRow').hidden = true; toast('Installed. Open it from your home screen.'); });
@@ -2334,8 +3116,8 @@ $('#btnEliteGo').onclick = async () => {
 };
 function refreshCount() { $('#histCount').textContent = `${S.readings.length} reading${S.readings.length === 1 ? '' : 's'} · ${S.sessions.length} breathing session${S.sessions.length === 1 ? '' : 's'}`; }
 $('#btnExport').onclick = () => {
-  const s = getSettings(), out = { format: HIST_FORMAT, version: 1, app: 'Still Point 1.0.2', exported: new Date().toISOString(), settings: s,
-    readings: S.readings.map(r => ({ id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr, tags: r.tags, sleepScore: r.sleepScore, sleepHours: r.sleepHours, sleepAids: r.sleepAids, strap: r.strap, src: r.src })), sessions: S.sessions };
+  const s = getSettings(), out = { format: HIST_FORMAT, version: 1, app: 'Still Point 1.0.3', exported: new Date().toISOString(), settings: s,
+    readings: S.readings.map(r => ({ id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr, tags: r.tags, sleepScore: r.sleepScore, sleepHours: r.sleepHours, sleepAids: r.sleepAids, strap: r.strap, src: r.src, cp: r.cp })), sessions: S.sessions };
   const d = new Date(); downloadFile(`StillPoint-history-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.json`, JSON.stringify(out));
 };
 $('#btnSaveInfo').onclick = e => { e.stopPropagation(); const p = $('#saveInfo'), open = p.hidden; p.hidden = !open; $('#btnSaveInfo').setAttribute('aria-expanded', String(open)); };
@@ -2344,7 +3126,7 @@ $('#btnExport2').onclick = () => $('#btnExport').click();
 /* one row per reading and per breathing session, for spreadsheets */
 function csvText() {
   const cols = ['kind', 'date', 'time', 'type', 'position', 'minutes', 'score', 'lnRMSSD', 'RMSSD_ms', 'SDNN_ms', 'heart_rate_bpm', 'breaths_per_min', 'signal', 'beats_left_out',
-    'stand_peak_bpm', 'stand_rise_bpm', 'stand_settle_bpm', 'ratio_30_15', 'pace_per_min', 'pattern', 'swing_bpm', 'resonance_pace', 'tags', 'sleep_score', 'hours_slept', 'sleep_aids', 'strap'];
+    'stand_peak_bpm', 'stand_rise_bpm', 'stand_settle_bpm', 'ratio_30_15', 'pace_per_min', 'pattern', 'swing_bpm', 'resonance_pace', 'tags', 'sleep_score', 'hours_slept', 'sleep_aids', 'strap', 'control_pause_s', 'control_pause_calm'];
   /* q: CSV quoting. Text that a spreadsheet would read as a formula (=, +, - or @ first; a pattern name or sleep aid from an
      imported file could be "=HYPERLINK(…)") gets a ' in front; plain numbers such as -2.5 are left as they are. */
   const n = (v, d = 1) => fin(v) ? v.toFixed(d) : '', q = v => { if (/^[=+\-@]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -2355,6 +3137,7 @@ function csvText() {
     if (it.r) {
       const r = it.r, m = r.m; Object.assign(o, { kind: 'reading', type: typeLabel(r), position: POS[r.pos], minutes: n(r.len / 60), score: m.score ?? '', lnRMSSD: n(m.ln, 2), RMSSD_ms: n(m.rmssd), SDNN_ms: n(m.sdnn),
         heart_rate_bpm: n(m.hr), breaths_per_min: n(m.br), signal: m.quality, beats_left_out: m.fixed ?? '', tags: (r.tags || []).map(k => TAG_LABEL[k] || k).join('; '), sleep_score: r.sleepScore ?? '', hours_slept: r.sleepHours ?? '', sleep_aids: (r.sleepAids || []).join('; '), strap: r.strap || (r.src === 'elite' ? 'Elite HRV' : '') });
+      if (r.cp) Object.assign(o, { control_pause_s: r.cp.s, control_pause_calm: r.cp.calm ? 'yes' : 'no (held too long)' });
       if (r.o) Object.assign(o, { stand_peak_bpm: n(r.o.peakHr), stand_rise_bpm: n(r.o.rise), stand_settle_bpm: n(r.o.settle), ratio_30_15: n(r.o.ratio3015, 2) });
     } else {
       const x = it.x; Object.assign(o, { kind: x.kind === 'resonance' ? 'resonance test' : x.kind === 'meditation' ? 'open session' : 'breathing', minutes: n(x.dur / 60), pace_per_min: x.pace ?? '', pattern: x.patternName || '', resonance_pace: x.best ?? '' });
@@ -2380,7 +3163,13 @@ function cleanReadingIn(r) {
   if (Array.isArray(r.sleepAids)) { const a = cleanAids(r.sleepAids.filter(x => typeof x === 'string')); if (a.length) o.sleepAids = a; }
   if (typeof r.strap === 'string' && r.strap.trim()) o.strap = strapModel(r.strap);
   if (r.src === 'elite') o.src = 'elite';
+  const cp = cleanCpIn(r.cp, o); if (cp) o.cp = cp;
   return o;
+}
+/* a control pause from a file: whole seconds 3–120, a calm answer; anything else is left out (older files have none) */
+function cleanCpIn(c, r) {
+  if (!c || typeof c !== 'object' || r.type === 'spot' || !Number.isInteger(c.s) || c.s < ControlPause.MIN_S || c.s > ControlPause.CAP_S || typeof c.calm !== 'boolean') return null;
+  return { t: num(c.t) ?? r.t, s: c.s, calm: c.calm, capped: c.capped === true };
 }
 function cleanSessionIn(x) {
   if (!x || typeof x !== 'object' || !num(x.t) || !['breath', 'resonance', 'meditation'].includes(x.kind)) return null;
@@ -2415,8 +3204,9 @@ $('#btnClear').onclick = async function () {
 window.appBack = () => {
   const scr = document.body.dataset.screen || 'scrToday';
   if (S.act || scr === 'scrToday' || scr === 'scrAck' || scr === 'scrReading' || scr === 'scrSession') return false;
+  if (scr === 'scrCP') { S.cp && S.cp.cancel(); return true; }
   if (scr === 'scrResult' && S.pending || scr === 'scrSessDone' && S.pendingSess) { toast('Save or discard this first.'); return true; }
-  const btn = { scrSetup: '#btnSetupBack', scrResult: '#btnResultDone', scrSessDone: '#btnSessDone', scrSettings: '#btnSettingsBack', scrHelp: '#btnHelpBack' }[scr];
+  const btn = { scrSetup: '#btnSetupBack', scrResult: '#btnResultDone', scrSessDone: '#btnSessDone', scrSettings: '#btnSettingsBack', scrHelp: '#btnHelpBack', scrLicences: '#btnLicencesBack' }[scr];
   if (btn) $(btn).click(); else show('scrToday');
   return true;
 };
@@ -2430,6 +3220,28 @@ for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { i
   if (location.hash === '#manual') { S.helpBack = start; show('scrHelp'); } else show(start);
   window.addEventListener('hashchange', () => { if (location.hash === '#manual' && !S.act) { S.helpBack = document.body.dataset.screen || start; show('scrHelp'); } });
 })();
+
+/* Copyright (C) 2026 Anonaconda Code Lab · SPDX-License-Identifier: GPL-3.0-or-later
+   ---------- Still Point: LINE's built-in browser ----------
+   A link opened in a LINE chat opens in LINE's own browser, which has no Web Bluetooth (so it can't connect to the
+   strap) and can't save files. There, and only there (never in the Android app), a banner offers to open the same
+   address in the phone's own browser, using LINE's documented parameter openExternalBrowser=1 (developers.line.biz,
+   "Using LINE features with the LINE URL scheme"). The studio's shared snippet, as in Remark (this copy from Lead One 1.8.5). */
+const StillPointLine = (() => {
+  'use strict';
+  const inLine = ua => /\bLine\//.test(String(ua || ''));
+  const externalUrl = href => { const u = new URL(href); u.searchParams.set('openExternalBrowser', '1'); return u.href; };
+  function init() {
+    const native = !!(globalThis.Capacitor && typeof globalThis.Capacitor.isNativePlatform === 'function' && globalThis.Capacitor.isNativePlatform());
+    const bar = document.getElementById('lineBar');
+    if (!bar || native || !inLine(navigator.userAgent)) return;
+    document.getElementById('lineOpen').href = externalUrl(location.href);
+    bar.hidden = false;
+  }
+  if (typeof document !== 'undefined') init();
+  return { inLine, externalUrl };
+})();
+globalThis.StillPointLine = StillPointLine;
 
 </script>
 </body></html>
