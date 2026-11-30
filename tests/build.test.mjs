@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { distHtml } from './helpers.mjs';
+import { readFileSync } from 'node:fs';
 
 test('built page is self-contained and locked down', () => {
   const h = distHtml();
@@ -131,21 +132,21 @@ test('licences: every bundled font and Android component with its full licence, 
 
 test('control pause: off by default; offered only after a finished morning reading, never during it or after a spot check', () => {
   const h = distHtml();
-  assert.ok(h.includes("training: true, cp: false, cpAck: false };"), 'off by default, safety note not yet confirmed');
-  assert.ok(h.includes('<label class="switch"><input type="checkbox" id="optCP"><span class="track"><span class="knob"></span></span><span>Add a control pause after the morning reading'));
-  assert.ok(!/id="optCP" checked/.test(h));
+  assert.ok(h.includes("training: true, cp: false, cpMorning: false, cpBreath: false, cpAck: false };"), 'off by default, safety note not yet confirmed');
+  assert.ok(h.includes('<label class="switch"><input type="checkbox" id="optCP"><span class="track"><span class="knob"></span></span><span>Control pause <small'));
+  assert.ok(h.includes('<label class="switch sub-switch" id="optCPMorningRow" hidden><input type="checkbox" id="optCPMorning"><span class="track"><span class="knob"></span></span><span>Also after the morning reading'));
+  assert.ok(!/id="optCP" checked|id="optCPMorning" checked/.test(h));
   // only from finishReading, after the reading is computed and checked, and only when switched on and not a spot check
   const fin = h.slice(h.indexOf('async function finishReading()'), h.indexOf('\n}\n', h.indexOf('async function finishReading()')));
-  assert.match(fin, /endActivity\(\);[\s\S]*computeReading\([\s\S]*if \(r\.m\.beats < 30[\s\S]*S\.pending = r;[\s\S]*if \(getSettings\(\)\.cp === true && r\.type !== 'spot'\) \{ startControlPause\(r\); return; \}/);
+  assert.match(fin, /endActivity\(\);[\s\S]*computeReading\([\s\S]*if \(r\.m\.beats < 30[\s\S]*S\.pending = r;[\s\S]*if \(cpMorningOn\(\) && r\.type !== 'spot'\) \{ startControlPause\(r\); return; \}/);
   assert.equal((h.match(/startControlPause\(/g) || []).length, 2, 'defined once, called once (from finishReading)');
   const tick = h.slice(h.indexOf('function tickReading()'), h.indexOf('\n}\n', h.indexOf('function tickReading()')));
   assert.ok(!/ControlPause|startControlPause/.test(tick), 'never during the reading');
   // after a standing test the person sits down first; the safety note until confirmed once
-  assert.ok(h.includes("seated: r.standAt != null, ack: getSettings().cpAck === true,"));
-  assert.ok(h.includes("onAck: () => patchSettings({ cpAck: true }),"));
-  // the result is saved with the reading; Skip today goes to the result without one; Android Back = Skip today
-  assert.ok(h.includes("r.cp = { t: x.startedAt, s: x.seconds, calm: x.calm, capped: x.capped }; openResult(r.id);"));
-  assert.ok(h.includes("onCancel: () => { S.cp = null; openResult(r.id); }"));
+  assert.ok(h.includes("runControlPause({ seated: r.standAt != null, onResult: x => { r.cp = x; openResult(r.id); }, onCancel: () => openResult(r.id) });"),
+    'saved with the reading; Skip today goes to the result without one');
+  assert.ok(h.includes("seated, ack: getSettings().cpAck === true,") && h.includes("onAck: () => patchSettings({ cpAck: true }),"));
+  assert.ok(h.includes("onResult: x => { S.cp = null; onResult({ t: x.startedAt, s: x.seconds, calm: x.calm, capped: x.capped }); },"));
   assert.ok(h.includes("if (scr === 'scrCP') { S.cp && S.cp.cancel(); return true; }"));
   assert.ok(h.indexOf('<section id="scrCP"') > h.indexOf('<section id="scrReading"') && h.indexOf('<section id="scrCP"') < h.indexOf('<section id="scrResult"'));
 });
@@ -162,4 +163,35 @@ test('control pause: on the result and in Trends; BOLT only in the manual; the s
   assert.match(manual, /also known as the <b>BOLT score<\/b>|also known as the BOLT score/);
   for (const s of ['pregnant', 'heart condition', 'epilepsy', 'high blood pressure', 'not a medical test', 'Not as long as you can hold', 'not a health measure'])
     assert.ok(manual.includes(s), 'manual: ' + s);
+});
+
+test('control pause settings: on demand when switched on; after the morning reading only if chosen; 1.0.3 test builds keep theirs', () => {
+  const h = distHtml(), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const line = k => app.slice(app.indexOf(k), app.indexOf('\n', app.indexOf(k)));
+  let set = {};
+  const f = new Function('getSettings', `${line('const cpOn = ')}\n${line('const cpMorningOn = ')}\nreturn { cpOn, cpMorningOn };`)(() => set);
+  const at = s => { set = s; return [f.cpOn(), f.cpMorningOn()]; };
+  assert.deepEqual(at({ cp: false }), [false, false], 'off by default');
+  assert.deepEqual(at({ cp: true, cpMorning: false }), [true, false], 'on demand only');
+  assert.deepEqual(at({ cp: true, cpMorning: true }), [true, true]);
+  assert.deepEqual(at({ cp: false, cpMorning: true }), [false, false], 'switched off is off');
+  assert.deepEqual(at({ cp: true, cpAck: true }), [true, true], 'a 1.0.3 test build\'s "after the morning reading" carries on');
+  // switching on fresh gives on demand only: the morning choice is read before the switch is saved
+  assert.ok(app.includes("$('#optCP').onchange = e => { patchSettings({ cp: e.target.checked, cpMorning: cpMorningOn(), cpBreath: getSettings().cpBreath === true }); cpShow(); };"));
+  // the start-menu entry and the Breathe switch exist only when switched on (hidden in the page, shown by cpShow at start-up)
+  assert.ok(h.includes('<button class="choice" data-go="cp" id="chCP" hidden>') && h.includes('<label class="switch" id="cpBreathRow" hidden>'));
+  assert.ok(app.includes("$('#chCP').hidden = !on; $('#cpBreathRow').hidden = !on;") && app.includes('  cpShow();   // the control pause'));
+  assert.ok(app.includes("if (c.dataset.go === 'cp') return cpAnyTime();"));
+});
+
+test('control pause on demand and around breathing: its own History entry; before and after a session only when it is saved', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  // on demand: an entry of its own (kind cp), saved or discarded like a session, never counted in the morning usual
+  assert.ok(app.includes("onResult: x => { const rec = { id: 'c' + x.t, t: x.t, kind: 'cp', dur: 0, cp: x }; S.resultBack = 'scrToday'; S.pendingSess = rec; openSession(rec, false, true); },"));
+  assert.ok(app.includes("const cpResults = (before = Infinity) => S.readings.filter(x => x.cp && x.type !== 'spot' && x.t < before)"), 'the usual value: morning readings only');
+  // breathing: a pause before (only if switched on for Breathe), then after only if there was one before and the session is saved
+  assert.ok(app.includes("if (cpOn(s) && s.cpBreath === true) return runControlPause({ onResult: go, onCancel: () => go(null) });"));
+  assert.ok(app.includes("if (a.kind === 'breath' && a.cpBefore && el >= 60) {"));
+  assert.ok(app.includes("return runControlPause({ onResult: x => { sess.cpAfter = x; openSession(sess, false, true); }, onCancel: () => openSession(sess, false, true) });"));
+  assert.ok(app.includes("${cpPairHtml(x)}</div>`;"), 'shown with or without a strap');
 });

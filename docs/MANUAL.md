@@ -171,10 +171,15 @@ Compare these with your own earlier tests; Trends charts them over time.
 The control pause is a short, gentle breath hold after a normal breath out, from the Buteyko breathing method (also
 known as the BOLT score). The method takes a longer comfortable pause as a sign of calmer, lighter everyday breathing,
 and it makes a simple morning number to follow alongside your HRV. It is a wellness exercise, not a medical
-test, and it is **off unless you switch it on**: **Settings → Options → Add a control pause after the morning reading**.
+test, and it is **off unless you switch it on**: **Settings → Options → Control pause**. Then:
+- **Any time:** **Control pause** appears on the home screen's list (no strap needed).
+- **Before and after a breathing session:** switch on **Control pause before and after** on the Breathe screen. The
+  result shows both and the change. If you skip the first one, the session runs without either.
+- **After the morning reading:** switch on **Also after the morning reading** under Control pause. It comes after the
+  reading has finished, never during it, so it can't disturb the measurement; after a standing test, sit down
+  comfortably first. Spot checks don't offer it.
 
-It comes after the morning reading has finished, never during it, so it can't disturb the measurement. After a
-standing test, sit down comfortably first. Spot checks don't offer it. You can tap **Skip today** at any point.
+You can tap **Skip today** at any point.
 
 > **Before your first control pause.** Don't do it if you are pregnant, or have a heart condition, epilepsy or high
 > blood pressure, unless your doctor says it is fine. Keep it gentle: stop at the first urge to breathe, never strain.
@@ -195,7 +200,14 @@ little too long: the result is kept, marked *held too long*, and left out of you
 A tap under 3 seconds counts as a mis-tap and isn't saved; a hold stops by itself at 2 minutes with a soft tone.
 Leaving the app during the hold (screen off, another app) cancels the test.
 
-The time is saved with the morning reading: **Save reading** keeps both, **Discard** drops both. The result shows:
+**Morning and any time.** Only the control pause taken after the morning reading counts towards your usual value and
+trend: in the morning, before food or coffee, the conditions are the same each day. One taken at other times (on its
+own, or around a breathing session) moves with food, coffee, activity and time of day, so it is kept and shown but
+never counted. An on-demand one at 7 am without a reading still counts as "any time".
+
+After the morning reading, the time is saved with the reading: **Save reading** keeps both, **Discard** drops both.
+An any-time control pause gets its own entry in **History**, with **Save** and **Discard** like a session; one taken
+around a breathing session is saved with that session. The morning result shows:
 - **The time** in seconds and your answer.
 - **Your usual**: the middle value (median) of your last 7 calm results, and today's difference from it. Until you have
   7, it says how many mornings you have so far.
@@ -205,7 +217,8 @@ The time is saved with the morning reading: **Save reading** keeps both, **Disca
 
 **Trends** charts each morning's control pause beside your HRV and resting heart rate, on the same dates, from the first
 one: filled points for calm results, hollow ones for those held too long (left out), and from the 7th calm result a
-line for your usual value. If you take more than one in a morning, the calm one counts.
+line for your usual value. If you take more than one in a morning, the calm one counts. Any-time results appear as
+small faint marks at their time of day, not counted, so you can see them beside your morning trend.
 
 ## Breathe
 Choose a **rhythm** and a length:
@@ -271,7 +284,9 @@ Nothing is kept until you tap **Save**. Saved readings and sessions are stored i
   breathing session, with all their beat intervals, in one backup file.
 - **Save as spreadsheet** (Settings, or **Spreadsheet** on Trends) saves a CSV file with one row per reading and session:
   date, time, type, position, score, lnRMSSD, RMSSD, SDNN, heart rate, breathing rate, signal quality, standing-test
-  results, the control pause (seconds, and whether the first breath was calm), and pace and swing for breathing. It opens in Excel, Google Sheets or LibreOffice. It is a summary, so it
+  results, the control pause (seconds, and whether the first breath was calm; for a breathing session the one before,
+and the one after in the *after* columns; an any-time one as its own *control pause* row), and pace and swing for
+breathing. It opens in Excel, Google Sheets or LibreOffice. It is a summary, so it
   can't be imported back; keep the backup file for that.
 - **Settings → Import history** brings a history file or a single reading file back in, for example on a new phone.
   Clearing the browser's site data deletes everything, so save a backup from time to time.

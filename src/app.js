@@ -57,7 +57,7 @@ function letSleep() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.act) keepAwake(); });
 
 /* ---------- settings ---------- */
-const DEFAULTS = { pos: 'lying', len: 120, ortho: false, pace: 6, ratio: 0.4, rhythm: '', custom: { tin: 4, h1: 0, tout: 6, h2: 0 }, dur: 10, medLen: 10, sound: true, vibe: false, resPace: null, training: true, cp: false, cpAck: false };
+const DEFAULTS = { pos: 'lying', len: 120, ortho: false, pace: 6, ratio: 0.4, rhythm: '', custom: { tin: 4, h1: 0, tout: 6, h2: 0 }, dur: 10, medLen: 10, sound: true, vibe: false, resPace: null, training: true, cp: false, cpMorning: false, cpBreath: false, cpAck: false };
 function getSettings() { let s = {}; try { s = JSON.parse(localStorage.getItem('stillpoint.settings') || '{}') || {}; } catch (e) {} return Object.assign({}, DEFAULTS, s); }
 function patchSettings(p) { try { localStorage.setItem('stillpoint.settings', JSON.stringify(Object.assign(getSettings(), p))); } catch (e) {} }
 
@@ -300,6 +300,7 @@ if ($('#donateCard')) {
 for (const c of document.querySelectorAll('#choices .choice')) c.onclick = () => {
   if (!acked()) return show('scrAck');
   if (c.dataset.go === 'breathe') return show('scrBreathe');
+  if (c.dataset.go === 'cp') return cpAnyTime();
   openSetup(c.dataset.go);
 };
 function openSetup(kind) {
@@ -389,7 +390,7 @@ async function finishReading() {
   r.strap = a.strap;   // the strap's model (no serial number), so a baseline that mixes straps can be pointed out
   if (r.m.beats < 30 || !fin(r.m.ln)) { toast('Not enough clean beats were received. Check the strap is moist and snug, then try again.', 7000); show('scrSetup'); return; }
   S.pending = r; S.resultBack = 'scrToday';
-  if (getSettings().cp === true && r.type !== 'spot') { startControlPause(r); return; }
+  if (cpMorningOn() && r.type !== 'spot') { startControlPause(r); return; }
   openResult(r.id);
 }
 /* the control pause (Settings: off by default): after a morning reading has finished, never during it; after a standing
@@ -399,15 +400,27 @@ function cpAwake(on) {
   if (on) { try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { S.cpWake = w; }).catch(() => {}); } catch (e) {} }
   else { try { S.cpWake && S.cpWake.release(); } catch (e) {} S.cpWake = null; }
 }
-function startControlPause(r) {
+/* runs the test and hands back { t, s, calm, capped } (or calls onCancel); Android Back = Skip today */
+function runControlPause({ seated = false, onResult, onCancel }) {
   show('scrCP');
   S.cp = ControlPause.mount($('#cpMount'), {
-    seated: r.standAt != null, ack: getSettings().cpAck === true,
+    seated, ack: getSettings().cpAck === true,
     onAck: () => patchSettings({ cpAck: true }),
     onHold: on => cpAwake(on),
     tone: () => chime(392, false),
-    onResult: x => { S.cp = null; r.cp = { t: x.startedAt, s: x.seconds, calm: x.calm, capped: x.capped }; openResult(r.id); },
-    onCancel: () => { S.cp = null; openResult(r.id); }
+    onResult: x => { S.cp = null; onResult({ t: x.startedAt, s: x.seconds, calm: x.calm, capped: x.capped }); },
+    onCancel: () => { S.cp = null; onCancel(); }
+  });
+}
+// after the morning reading: saved with the reading (Save reading / Discard cover both)
+function startControlPause(r) {
+  runControlPause({ seated: r.standAt != null, onResult: x => { r.cp = x; openResult(r.id); }, onCancel: () => openResult(r.id) });
+}
+// on demand, from the start menu: its own entry in History, with Save and Discard like a session
+function cpAnyTime() {
+  runControlPause({
+    onResult: x => { const rec = { id: 'c' + x.t, t: x.t, kind: 'cp', dur: 0, cp: x }; S.resultBack = 'scrToday'; S.pendingSess = rec; openSession(rec, false, true); },
+    onCancel: () => show('scrToday')
   });
 }
 
@@ -773,7 +786,11 @@ $('#vibeOn').onchange = e => { patchSettings({ vibe: e.target.checked }); if (e.
 $('#btnBreathe').onclick = () => {
   if (!acked()) return show('scrAck');
   const s = getSettings(), R = rhythmPacer(s), pace = Math.round(600 / R.pc.cycle) / 10;
-  startSession('breath', [{ pace, dur: s.dur * 60, pc: R.pc }], s.ratio, R.name, R.pattern);
+  S.resultBack = null;
+  const go = before => { startSession('breath', [{ pace, dur: s.dur * 60, pc: R.pc }], s.ratio, R.name, R.pattern); if (S.act) S.act.cpBefore = before || null; };
+  // a control pause first, if chosen; skipping it starts the session without one (and then none after)
+  if (cpOn(s) && s.cpBreath === true) return runControlPause({ onResult: go, onCancel: () => go(null) });
+  go(null);
 };
 $('#btnResonance').onclick = () => { if (!S.connected) return; const k = rhythmOf(getSettings()); startSession('resonance', RESONANCE_STEPS.map(p => ({ pace: p, dur: 120 })), k === '0.5' ? 0.5 : 0.4); };
 $('#btnMeditate').onclick = () => { if (!acked()) return show('scrAck'); startMeditation(getSettings().medLen); };
@@ -913,10 +930,29 @@ async function finishSession(complete) {
     const res = resonanceOf(C, done); sess.rows = res.rows.map(r => ({ pace: r.pace, amp: r.amp, cycles: r.cycles, hr: r.hr, rmssd: r.rmssd, artPct: r.artPct })); sess.best = done.length >= 3 ? res.best : null;
   }
   if (complete && el >= 60) countUse();
-  S.resultBack = null; S.pendingSess = el >= 60 ? sess : null; openSession(sess, el < 60, true);
+  S.resultBack = null; S.pendingSess = el >= 60 ? sess : null;
+  // a session with a control pause before it gets one after it too (only when it is long enough to be saved)
+  if (a.kind === 'breath' && a.cpBefore && el >= 60) {
+    sess.cpBefore = a.cpBefore;
+    return runControlPause({ onResult: x => { sess.cpAfter = x; openSession(sess, false, true); }, onCancel: () => openSession(sess, false, true) });
+  }
+  openSession(sess, el < 60, true);
 }
+/* a control pause taken any time (on demand, or before and after a breathing session): never counted in the morning
+   usual value, but shown beside it */
+const cpAnyTimeOf = () => S.sessions.flatMap(x => x.kind === 'cp' && x.cp ? [x.cp] : [x.cpBefore, x.cpAfter].filter(Boolean)).filter(c => fin(c.s));
+const cpUsualNow = () => ControlPause.usualOf(cpResults());
+function cpLine(c) { return `<b translate="no">${c.s} s</b>${c.calm ? '' : ' <small class="opt">held too long</small>'}${c.capped ? ' <small class="opt">stopped at 2 min</small>' : ''}`; }
 function sessionHtml(x, unsaved) {
   const mins = Math.round(x.dur / 60);
+  if (x.kind === 'cp') {
+    const c = x.cp, u = cpUsualNow(), rg = ControlPause.rangeOf(c.s);
+    return `<div class="card result-card"><div class="intro"><h1 translate="no">${c.s} s</h1><p>${esc(when(x.t))} · control pause, any time</p></div>
+      <div class="cp-res"><span>${c.calm ? 'First breath in: calm' : 'Held too long: kept, but marked'}${c.capped ? '. Stopped at 2 minutes' : ''}</span></div>
+      ${fin(u) ? `<div class="kv"><span>Your morning usual</span><b>${Math.round(u)} s</b></div>` : ''}
+      <div class="cp-guide" aria-label="Training guide, seconds: in the ${rg ? rg.label : ''} band">${ControlPause.RANGES.map(([a], i) => `<span class="${rg && rg.index === i ? 'on' : ''}">${i === ControlPause.RANGES.length - 1 ? '40+' : `${a}–${a + 10}`}</span>`).join('')}</div>
+      <p class="fine">Any-time control pauses vary with food, coffee, activity and time of day, so they aren’t counted in your morning usual value or trend; Trends shows them as faint marks beside it. The bands are a training guide used by breathing teachers, not a health measure.</p></div>`;
+  }
   if (x.kind === 'resonance') {
     const rows = x.rows || [], best = x.best, max = Math.max(1, ...rows.map(r => fin(r.amp) ? r.amp : 0));
     const W = 320, H = 150, bw = W / Math.max(rows.length, 5);
@@ -936,7 +972,18 @@ function sessionHtml(x, unsaved) {
   }
   return `<div class="card result-card"><div class="intro"><h1>${x.complete ? 'Nicely done' : 'Session ended'}</h1><p>${esc(when(x.t))} · ${mins || '<1'} min ${x.patternName ? esc(x.patternName.toLowerCase()) : `at ${paceTxt(x.pace)} breaths/min`}${unsaved ? ' · under a minute, not saved' : ''}</p></div>
     ${m ? `<div class="kpis"><div><b>${f0(m.hr)}<small>bpm</small></b><span>Heart rate</span></div><div><b>${f0(m.amp)}<small>bpm</small></b><span>Swing per breath</span></div><div><b>${f0(m.rmssd)}<small>ms</small></b><span>RMSSD</span></div></div>
-    <p class="fine">Swing per breath is how far your heart rate rose and fell with each breath. Bigger swings at a calm pace mean breath and heartbeat are moving together. RMSSD rises during slow breathing, so it isn’t comparable with your morning reading.</p>` : '<p class="fine">Connect your strap next time to see how your heart rate followed your breathing.</p>'}</div>`;
+    <p class="fine">Swing per breath is how far your heart rate rose and fell with each breath. Bigger swings at a calm pace mean breath and heartbeat are moving together. RMSSD rises during slow breathing, so it isn’t comparable with your morning reading.</p>` : '<p class="fine">Connect your strap next time to see how your heart rate followed your breathing.</p>'}
+    ${cpPairHtml(x)}</div>`;
+}
+// a breathing session's control pause before and after (any time, so not counted in the morning usual)
+function cpPairHtml(x) {
+  if (!x.cpBefore) return '';
+  const b = x.cpBefore, a = x.cpAfter, d = a ? a.s - b.s : NaN;
+  return `<div class="sub-card"><h3>Control pause</h3>
+    <div class="kv"><span>Before</span><span>${cpLine(b)}</span></div>
+    <div class="kv"><span>After</span><span>${a ? cpLine(a) : '<small class="opt">skipped</small>'}</span></div>
+    ${a ? `<div class="kv"><span>Change</span><b>${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} s</b></div>` : ''}
+    <p class="fine">Any-time results, shown as faint marks in Trends; they don’t change your morning usual value.</p></div>`;
 }
 function openSession(x, unsaved, fresh) {
   S.openSess = x;
@@ -978,6 +1025,8 @@ function lineChart(days, opts) {
     if (bd.length > 1) s += `<path class="band" d="M${bd.map(d => X(d.t) + ',' + Y(d.hi)).join('L')}L${bd.slice().reverse().map(d => X(d.t) + ',' + Y(d.lo)).join('L')}Z"/>`;
   }
   if (opts.line) { const ld = days.filter(d => fin(d[opts.line])); if (ld.length > 1) s += `<path class="${opts.lineCls || 'avg'}" d="M${ld.map(d => X(d.t).toFixed(1) + ',' + Y(d[opts.line]).toFixed(1)).join('L')}"/>`; }
+  // faint marks sit at their time of day, so an afternoon one sits just right of that morning's point
+  if (opts.faint) for (const d of days) if (fin(d[opts.faint])) s += `<circle class="pt faint" cx="${Math.min(W - R, L + (d.t - x0) / ((span - 1) * DAY) * (W - L - R)).toFixed(1)}" cy="${Y(d[opts.faint]).toFixed(1)}" r="2.4"/>`;
   if (opts.dots) for (const d of days) if (fin(d[opts.dots])) s += `<circle class="pt${fin(d.lo) && d[opts.dots] < d.lo ? ' low' : ''}${d.hollow ? ' hollow' : ''}" cx="${X(d.t).toFixed(1)}" cy="${Y(d[opts.dots]).toFixed(1)}" r="3"/>`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
 }
@@ -986,14 +1035,15 @@ function lineChart(days, opts) {
 function cpTrendHtml(now) {
   const all = cpResults(), byDay = new Map();
   for (const x of all.sort((a, b) => a.t - b.t)) { const k = dayKey(x.t), p = byDay.get(k); if (!p || x.calm || !p.calm) byDay.set(k, x); }
-  const tr = ControlPause.trendOf([...byDay.values()]), shown = tr.filter(x => x.t >= dayStart(now) - 59 * DAY);
-  if (!shown.length) return '';
+  const tr = ControlPause.trendOf([...byDay.values()]), from = dayStart(now) - 59 * DAY, shown = tr.filter(x => x.t >= from);
+  const any = cpAnyTimeOf().filter(c => c.t >= from);   // any time: faint, never counted
+  if (!shown.length && !any.length) return '';
   const u = ControlPause.usualOf([...byDay.values()]), last = tr[tr.length - 1], calmN = tr.filter(x => x.calm).length;
-  const meta = fin(u) ? `Usually about ${Math.round(u)} s${last.calm ? ` · latest ${last.seconds} s (${last.seconds - Math.round(u) >= 0 ? '+' : '−'}${Math.abs(last.seconds - Math.round(u))} s)` : ''}`
+  const meta = !tr.length ? 'Morning results appear here once you add a control pause after the morning reading (Settings)' : fin(u) ? `Usually about ${Math.round(u)} s${last.calm ? ` · latest ${last.seconds} s (${last.seconds - Math.round(u) >= 0 ? '+' : '−'}${Math.abs(last.seconds - Math.round(u))} s)` : ''}`
     : `Your usual value appears after ${ControlPause.USUAL_N} mornings (${Math.min(calmN, ControlPause.USUAL_N)} so far)`;
   return `<div class="card"><div><div class="dev-name">Control pause</div><div class="dev-meta">${meta}</div></div>
-      ${lineChart(shown.map(x => ({ t: x.t, v: x.seconds, a: fin(x.usual) && x.calm ? x.usual : NaN, hollow: !x.calm })), { at: now, span: 60, keys: ['v', 'a'], line: 'a', lineCls: 'avg', dots: 'v', label: 'Control pause in seconds, with your usual value' })}
-      <div class="legend"><span><i style="background:var(--fg);border-radius:50%;width:8px"></i>calm</span><span><i style="border:1.5px solid var(--fg);border-radius:50%;width:6px;height:6px;background:none"></i>held too long (left out)</span>${fin(u) ? '<span><i style="background:var(--accent);height:3px"></i>your usual</span>' : ''}</div></div>`;
+      ${lineChart([...shown.map(x => ({ t: x.t, v: x.seconds, a: fin(x.usual) && x.calm ? x.usual : NaN, hollow: !x.calm })), ...any.map(c => ({ t: c.t, w: c.s }))].sort((p, q) => p.t - q.t), { at: now, span: 60, keys: ['v', 'a', 'w'], line: 'a', lineCls: 'avg', dots: 'v', faint: 'w', label: 'Morning control pause in seconds, with your usual value; any-time results as faint marks' })}
+      <div class="legend">${tr.length ? `<span><i style="background:var(--fg);border-radius:50%;width:8px"></i>morning, calm</span><span><i style="border:1.5px solid var(--fg);border-radius:50%;width:6px;height:6px;background:none"></i>held too long (left out)</span>` : ''}${any.length ? '<span><i class="faint-key"></i>any time (not counted)</span>' : ''}${fin(u) ? '<span><i style="background:var(--accent);height:3px"></i>your usual</span>' : ''}</div></div>`;
 }
 /* ---------- weekly summary (Monday to Sunday) ---------- */
 function weekStart(t) { const d = new Date(dayStart(t)), k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getTime(); }
@@ -1099,13 +1149,13 @@ function renderTrends() {
   const list = $('#histList');
   list.innerHTML = items.length ? items.map((it, i) => it.r
     ? `<li><button class="li-btn" data-i="${i}"><span class="meta"><b>${typeLabel(it.r)} · ${POS[it.r.pos].toLowerCase()}</b><span>${esc(when(it.t))}${it.r.src === 'elite' ? ' · Elite HRV' : ''}${it.r.m.quality === 'poor' ? ' · noisy' : ''}</span></span><span class="val">${it.r.m.score ?? '—'}<small>SCORE</small></span></button></li>`
-    : `<li><button class="li-btn" data-i="${i}"><span class="meta"><b>${it.x.kind === 'resonance' ? 'Resonance test' : it.x.kind === 'meditation' ? 'Open session' : it.x.patternName ? esc(it.x.patternName) : `Breathing · ${paceTxt(it.x.pace)}/min`}</b><span>${esc(when(it.t))} · ${Math.round(it.x.dur / 60)} min</span></span><span class="val">${it.x.kind === 'resonance' ? (it.x.best ? paceTxt(it.x.best) : '—') + '<small>PACE</small>' : it.x.kind === 'meditation' ? (it.x.m && fin(it.x.m.rmssd) ? Math.round(it.x.m.rmssd) + '<small>HRV MS</small>' : '') : it.x.m && fin(it.x.m.amp) ? Math.round(it.x.m.amp) + '<small>SWING</small>' : ''}</span></button></li>`).join('')
+    : `<li><button class="li-btn" data-i="${i}"><span class="meta"><b>${it.x.kind === 'cp' ? 'Control pause · any time' : it.x.kind === 'resonance' ? 'Resonance test' : it.x.kind === 'meditation' ? 'Open session' : it.x.patternName ? esc(it.x.patternName) : `Breathing · ${paceTxt(it.x.pace)}/min`}</b><span>${esc(when(it.t))}${it.x.kind === 'cp' ? (it.x.cp.calm ? '' : ' · held too long') : ` · ${Math.round(it.x.dur / 60)} min`}</span></span><span class="val">${it.x.kind === 'cp' ? `${it.x.cp.s}<small>SEC</small>` : it.x.kind === 'resonance' ? (it.x.best ? paceTxt(it.x.best) : '—') + '<small>PACE</small>' : it.x.kind === 'meditation' ? (it.x.m && fin(it.x.m.rmssd) ? Math.round(it.x.m.rmssd) + '<small>HRV MS</small>' : '') : it.x.m && fin(it.x.m.amp) ? Math.round(it.x.m.amp) + '<small>SWING</small>' : ''}</span></button></li>`).join('')
     : '<li class="empty">No readings yet.</li>';
   for (const b2 of list.querySelectorAll('.li-btn')) b2.onclick = () => { const it = items[+b2.dataset.i]; S.resultBack = 'scrTrends'; if (it.r) openResult(it.r.id); else openSession(it.x); };
 }
 
 /* ---------- settings, export / import ---------- */
-$('#btnSettings').onclick = () => { if (S.act || S.pending || S.pendingSess) { if (!S.act) toast('Save or discard this first.'); return; } S.settingsBack = TABS.includes(document.body.dataset.screen) ? document.body.dataset.screen : 'scrToday'; refreshCount(); $('#optTraining').checked = getSettings().training !== false; $('#optCP').checked = getSettings().cp === true; $('#installRow').hidden = !S.installEvt; eliteInfo(); show('scrSettings'); };
+$('#btnSettings').onclick = () => { if (S.act || S.pending || S.pendingSess) { if (!S.act) toast('Save or discard this first.'); return; } S.settingsBack = TABS.includes(document.body.dataset.screen) ? document.body.dataset.screen : 'scrToday'; refreshCount(); $('#optTraining').checked = getSettings().training !== false; $('#optCP').checked = cpOn(); cpShow(); $('#installRow').hidden = !S.installEvt; eliteInfo(); show('scrSettings'); };
 $('#btnSettingsBack').onclick = () => show(S.settingsBack || 'scrToday');
 $('#btnHelp').onclick = () => { S.helpBack = 'scrSettings'; show('scrHelp'); };
 const helpBack = () => show(S.helpBack || 'scrToday'); $('#btnHelpBack').onclick = helpBack; $('#btnHelpBack2').onclick = helpBack;
@@ -1124,7 +1174,18 @@ $('#scrLicences').addEventListener('click', e => {
   t.focus({ preventScroll: true });       // keyboard and screen-reader users go on from the text (tabindex="-1")
 });
 $('#optTraining').onchange = e => patchSettings({ training: e.target.checked });
-$('#optCP').onchange = e => patchSettings({ cp: e.target.checked });
+/* the control pause: on demand (start menu, and before and after a breathing session) once switched on; after the
+   morning reading too if chosen. Test builds of 1.0.3 saved { cp: true } for "after the morning reading", kept as both. */
+const cpOn = (s = getSettings()) => s.cp === true;
+const cpMorningOn = (s = getSettings()) => cpOn(s) && (s.cpMorning === true || s.cpMorning === undefined);
+function cpShow() {
+  const s = getSettings(), on = cpOn(s);
+  $('#optCPMorning').checked = cpMorningOn(s); $('#optCPMorningRow').hidden = !on;
+  $('#chCP').hidden = !on; $('#cpBreathRow').hidden = !on; $('#cpBreathOn').checked = on && s.cpBreath === true;
+}
+$('#optCP').onchange = e => { patchSettings({ cp: e.target.checked, cpMorning: cpMorningOn(), cpBreath: getSettings().cpBreath === true }); cpShow(); };
+$('#optCPMorning').onchange = e => { patchSettings({ cpMorning: e.target.checked }); cpShow(); };
+$('#cpBreathOn').onchange = e => patchSettings({ cpBreath: e.target.checked });
 /* installable app */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; $('#installRow').hidden = false; if (document.body.dataset.screen === 'scrToday') renderToday(); });
 window.addEventListener('appinstalled', () => { S.installEvt = null; $('#installCard').hidden = true; $('#installRow').hidden = true; toast('Installed. Open it from your home screen.'); });
@@ -1207,7 +1268,10 @@ $('#btnEliteGo').onclick = async () => {
   S.elite = null; $('#elitePanel').hidden = true; await loadAll(); refreshCount(); eliteInfo();
   toast(`Imported ${R.length} reading${R.length === 1 ? '' : 's'} from Elite HRV.`, 5000);
 };
-function refreshCount() { $('#histCount').textContent = `${S.readings.length} reading${S.readings.length === 1 ? '' : 's'} · ${S.sessions.length} breathing session${S.sessions.length === 1 ? '' : 's'}`; }
+function refreshCount() {
+  const nc = S.sessions.filter(x => x.kind === 'cp').length, ns = S.sessions.length - nc;
+  $('#histCount').textContent = `${S.readings.length} reading${S.readings.length === 1 ? '' : 's'} · ${ns} breathing session${ns === 1 ? '' : 's'}${nc ? ` · ${nc} control pause${nc === 1 ? '' : 's'}` : ''}`;
+}
 $('#btnExport').onclick = () => {
   const s = getSettings(), out = { format: HIST_FORMAT, version: 1, app: '{{APP_NAME}} {{VERSION}}', exported: new Date().toISOString(), settings: s,
     readings: S.readings.map(r => ({ id: r.id, t: r.t, type: r.type || 'morning', pos: r.pos, len: r.len, settle: r.settle, standAt: r.standAt, rr: r.rr, tags: r.tags, sleepScore: r.sleepScore, sleepHours: r.sleepHours, sleepAids: r.sleepAids, strap: r.strap, src: r.src, cp: r.cp })), sessions: S.sessions };
@@ -1219,7 +1283,7 @@ $('#btnExport2').onclick = () => $('#btnExport').click();
 /* one row per reading and per breathing session, for spreadsheets */
 function csvText() {
   const cols = ['kind', 'date', 'time', 'type', 'position', 'minutes', 'score', 'lnRMSSD', 'RMSSD_ms', 'SDNN_ms', 'heart_rate_bpm', 'breaths_per_min', 'signal', 'beats_left_out',
-    'stand_peak_bpm', 'stand_rise_bpm', 'stand_settle_bpm', 'ratio_30_15', 'pace_per_min', 'pattern', 'swing_bpm', 'resonance_pace', 'tags', 'sleep_score', 'hours_slept', 'sleep_aids', 'strap', 'control_pause_s', 'control_pause_calm'];
+    'stand_peak_bpm', 'stand_rise_bpm', 'stand_settle_bpm', 'ratio_30_15', 'pace_per_min', 'pattern', 'swing_bpm', 'resonance_pace', 'tags', 'sleep_score', 'hours_slept', 'sleep_aids', 'strap', 'control_pause_s', 'control_pause_calm', 'control_pause_after_s', 'control_pause_after_calm'];
   /* q: CSV quoting. Text that a spreadsheet would read as a formula (=, +, - or @ first; a pattern name or sleep aid from an
      imported file could be "=HYPERLINK(…)") gets a ' in front; plain numbers such as -2.5 are left as they are. */
   const n = (v, d = 1) => fin(v) ? v.toFixed(d) : '', q = v => { if (/^[=+\-@]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -1233,7 +1297,12 @@ function csvText() {
       if (r.cp) Object.assign(o, { control_pause_s: r.cp.s, control_pause_calm: r.cp.calm ? 'yes' : 'no (held too long)' });
       if (r.o) Object.assign(o, { stand_peak_bpm: n(r.o.peakHr), stand_rise_bpm: n(r.o.rise), stand_settle_bpm: n(r.o.settle), ratio_30_15: n(r.o.ratio3015, 2) });
     } else {
-      const x = it.x; Object.assign(o, { kind: x.kind === 'resonance' ? 'resonance test' : x.kind === 'meditation' ? 'open session' : 'breathing', minutes: n(x.dur / 60), pace_per_min: x.pace ?? '', pattern: x.patternName || '', resonance_pace: x.best ?? '' });
+      const x = it.x, yn = c => c.calm ? 'yes' : 'no (held too long)';
+      // an any-time control pause, or a breathing session's pause before (control_pause_*) and after (control_pause_after_*)
+      if (x.kind === 'cp') { Object.assign(o, { kind: 'control pause', control_pause_s: x.cp.s, control_pause_calm: yn(x.cp) }); rows.push(cols.map(c => q(String(o[c] ?? ''))).join(',')); continue; }
+      if (x.cpBefore) Object.assign(o, { control_pause_s: x.cpBefore.s, control_pause_calm: yn(x.cpBefore) });
+      if (x.cpAfter) Object.assign(o, { control_pause_after_s: x.cpAfter.s, control_pause_after_calm: yn(x.cpAfter) });
+      Object.assign(o, { kind: x.kind === 'resonance' ? 'resonance test' : x.kind === 'meditation' ? 'open session' : 'breathing', minutes: n(x.dur / 60), pace_per_min: x.pace ?? '', pattern: x.patternName || '', resonance_pace: x.best ?? '' });
       if (x.m) Object.assign(o, { heart_rate_bpm: n(x.m.hr), RMSSD_ms: n(x.m.rmssd), swing_bpm: n(x.m.amp), breaths_per_min: n(x.m.br) });
     }
     rows.push(cols.map(c => q(String(o[c] ?? ''))).join(','));
@@ -1265,8 +1334,10 @@ function cleanCpIn(c, r) {
   return { t: num(c.t) ?? r.t, s: c.s, calm: c.calm, capped: c.capped === true };
 }
 function cleanSessionIn(x) {
-  if (!x || typeof x !== 'object' || !num(x.t) || !['breath', 'resonance', 'meditation'].includes(x.kind)) return null;
+  if (!x || typeof x !== 'object' || !num(x.t) || !['breath', 'resonance', 'meditation', 'cp'].includes(x.kind)) return null;
+  if (x.kind === 'cp') { const c = cleanCpIn(x.cp, { t: x.t }); return c ? { id: str(x.id, 40) || 'c' + x.t, t: x.t, kind: 'cp', dur: 0, cp: c } : null; }
   const o = { id: str(x.id, 40) || 's' + x.t, t: x.t, kind: x.kind, ratio: num(x.ratio) ?? 0.4, dur: num(x.dur) ?? 0, complete: !!x.complete, strap: !!x.strap };
+  if (x.kind === 'breath') { const b = cleanCpIn(x.cpBefore, { t: x.t }), a = b && cleanCpIn(x.cpAfter, { t: x.t }); if (b) o.cpBefore = b; if (a) o.cpAfter = a; }
   if (x.kind === 'meditation') { if (x.m && typeof x.m === 'object') { o.m = {}; for (const k of ['hr', 'rmssd', 'ln', 'br', 'hr1', 'hr2', 'rmssd1', 'rmssd2']) o.m[k] = num(x.m[k]); } }
   else if (x.kind === 'breath') { o.pace = num(x.pace) && x.pace >= 1 && x.pace <= 20 ? x.pace : 6; if (x.patternName) o.patternName = str(x.patternName, 60); if (x.m && typeof x.m === 'object') o.m = { hr: num(x.m.hr), amp: num(x.m.amp), rmssd: num(x.m.rmssd), ln: num(x.m.ln), cycles: num(x.m.cycles) }; }
   else { o.best = PACES.includes(x.best) ? x.best : null; o.rows = (Array.isArray(x.rows) ? x.rows : []).slice(0, 12).filter(r => r && PACES.includes(r.pace)).map(r => ({ pace: r.pace, amp: num(r.amp), cycles: num(r.cycles), hr: num(r.hr), rmssd: num(r.rmssd), artPct: num(r.artPct) })); }
@@ -1308,6 +1379,7 @@ for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { i
   try { if ('serviceWorker' in navigator && !FRAMED && !NATIVE && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
   await loadAll();
   envCheck();
+  cpShow();   // the control pause's start-menu entry and Breathe switch, when switched on
   setDev('off', 'Strap not connected', 'Moisten the electrodes, fit the strap, then connect.');
   const start = acked() ? 'scrToday' : 'scrAck';
   if (location.hash === '#manual') { S.helpBack = start; show('scrHelp'); } else show(start);

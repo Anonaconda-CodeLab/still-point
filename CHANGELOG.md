@@ -1,10 +1,12 @@
 # Changelog
 
 ## 1.0.3
-- **Control pause** (optional, off by default): a short, gentle breath-hold test after the morning reading, from the
-  Buteyko breathing method. Switch it on in **Settings → Options → Add a control pause after the morning reading**. It
-  comes after the reading has finished, never during it (after a standing test, sit down first), and never after a
-  spot check. A short safety note comes before the first one. During the hold the screen shows no seconds, only a
+- **Control pause** (optional, off by default): a short, gentle breath-hold test from the Buteyko breathing method.
+  Switch it on in **Settings → Options → Control pause**, then take one **any time** from the home screen (no strap
+  needed), **before and after a breathing session** (a switch on the Breathe screen; the result shows the change), and,
+  if chosen, **after the morning reading** (never during it; after a standing test, sit down first; never after a spot
+  check). Only the morning ones count towards your usual value and trend; any-time ones are kept, shown as faint marks
+  in Trends, and never counted. A short safety note comes before the first one. During the hold the screen shows no seconds, only a
   still circle, and the whole screen is the Stop button: stop at the first definite urge to breathe, not as long as you
   can hold. Then: "Was your first breath in calm?" A result held too long is kept but left out of your usual value
   (the median of your last 7 calm results) and the trend. Holds under 3 seconds don't count; a hold stops by itself at

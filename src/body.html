@@ -58,6 +58,8 @@
         <span class="ch-t"><b>Morning reading + standing test</b><small>The morning reading, then stand up for 2 minutes.</small></span></button>
       <button class="choice" data-go="spot"><span class="ch-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
         <span class="ch-t"><b>Spot check</b><small>A reading at any time of day. Doesn’t change your baseline.</small></span></button>
+      <button class="choice" data-go="cp" id="chCP" hidden><span class="ch-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/></svg></span>
+        <span class="ch-t"><b>Control pause</b><small>A gentle breath hold, any time. No strap needed.</small></span></button>
       <button class="choice" data-go="breathe"><span class="ch-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5" opacity=".5"/><circle cx="12" cy="12" r="4.5"/></svg></span>
         <span class="ch-t"><b>Breathe</b><small>Slow, guided breathing from 3 to 7 breaths a minute.</small></span></button>
     </div>
@@ -139,6 +141,7 @@
       <div class="auto">
         <label class="switch"><input type="checkbox" id="soundOn"><span class="track"><span class="knob"></span></span><span>Soft chime</span></label>
         <label class="switch"><input type="checkbox" id="vibeOn"><span class="track"><span class="knob"></span></span><span>Vibrate</span></label>
+        <label class="switch" id="cpBreathRow" hidden><input type="checkbox" id="cpBreathOn"><span class="track"><span class="knob"></span></span><span>Control pause before and after</span></label>
       </div>
     </div>
     <button id="btnBreathe" class="btn-start">Begin</button>
@@ -225,7 +228,8 @@
     <div class="card">
       <div class="dev-name">Options</div>
       <label class="switch"><input type="checkbox" id="optTraining"><span class="track"><span class="knob"></span></span><span>Training guidance <small class="opt">a suggestion for today’s training on morning results</small></span></label>
-      <label class="switch"><input type="checkbox" id="optCP"><span class="track"><span class="knob"></span></span><span>Add a control pause after the morning reading <small class="opt">a short, gentle breath-hold test, after the HRV reading (see the user manual)</small></span></label>
+      <label class="switch"><input type="checkbox" id="optCP"><span class="track"><span class="knob"></span></span><span>Control pause <small class="opt">a short, gentle breath-hold test, whenever you like (see the user manual)</small></span></label>
+      <label class="switch sub-switch" id="optCPMorningRow" hidden><input type="checkbox" id="optCPMorning"><span class="track"><span class="knob"></span></span><span>Also after the morning reading <small class="opt">never during it; this is the one your usual value and trend come from</small></span></label>
       <div id="installRow" hidden><button id="btnInstall2" class="btn">Install app on this phone</button></div>
     </div>
     <div class="links">

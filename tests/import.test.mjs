@@ -87,7 +87,7 @@ test('control pause in files: read back when well-formed; anything else, and fil
   const i = app.indexOf('function cleanReadingIn'); assert.match(app.slice(i, app.indexOf('\n}\n', i)), /const cp = cleanCpIn\(r\.cp, o\); if \(cp\) o\.cp = cp;/);
 });
 
-test('control pause in files: Save all and the single-reading file carry it; the spreadsheet has two columns for it', () => {
+test('control pause in files: Save all and the single-reading file carry it; the spreadsheet has columns for it', () => {
   assert.match(app, /strap: r\.strap, src: r\.src, cp: r\.cp \}\)\), sessions: S\.sessions \};/, 'Save all');
   assert.match(app, /rr: r\.rr, cp: r\.cp \}, summary: \{[^}]*controlPause: r\.cp \}/, 'one reading');
   const ctx = vm.createContext({});
@@ -96,11 +96,19 @@ test('control pause in files: Save all and the single-reading file carry it; the
     const m = { score: 70, ln: 3.9, rmssd: 50, sdnn: 60, hr: 55, br: 6, quality: 'good' };
     const S = { readings: [{ t: Date.UTC(2026, 10, 1, 7), pos: 'lying', len: 120, m, cp: { t: 1, s: 24, calm: true } },
       { t: Date.UTC(2026, 10, 2, 7), pos: 'lying', len: 120, m, cp: { t: 2, s: 40, calm: false } },
-      { t: Date.UTC(2026, 10, 3, 7), pos: 'lying', len: 120, m }], sessions: [] };
+      { t: Date.UTC(2026, 10, 3, 7), pos: 'lying', len: 120, m }],
+      sessions: [{ t: Date.UTC(2026, 10, 1, 15), kind: 'cp', dur: 0, cp: { t: 3, s: 31, calm: true } },
+        { t: Date.UTC(2026, 10, 2, 18), kind: 'breath', dur: 600, pace: 6, cpBefore: { t: 4, s: 20, calm: true }, cpAfter: { t: 5, s: 27, calm: false } }] };
     ${lift('function csvText')}\nglobalThis.out = csvText();`, ctx);
   const [head, ...rows] = ctx.out.trim().split('\n'), cols = head.split(','), at = (row, c) => row.split(',')[cols.indexOf(c)];
-  assert.deepEqual(cols.slice(-2), ['control_pause_s', 'control_pause_calm']);
-  assert.deepEqual(rows.map(r => [at(r, 'control_pause_s'), at(r, 'control_pause_calm')]), [['24', 'yes'], ['40', 'no (held too long)'], ['', '']]);
+  assert.deepEqual(cols.slice(-4), ['control_pause_s', 'control_pause_calm', 'control_pause_after_s', 'control_pause_after_calm']);
+  const cp = r => [at(r, 'kind'), at(r, 'control_pause_s'), at(r, 'control_pause_calm'), at(r, 'control_pause_after_s'), at(r, 'control_pause_after_calm')];
+  assert.deepEqual(rows.map(cp), [
+    ['reading', '24', 'yes', '', ''],
+    ['control pause', '31', 'yes', '', ''],           // any time, on demand
+    ['reading', '40', 'no (held too long)', '', ''],
+    ['breathing', '20', 'yes', '27', 'no (held too long)'],   // before and after a breathing session
+    ['reading', '', '', '', '']]);
 });
 
 test('control pause chart: one point per morning (the calm one), hollow when held too long, the usual line from the 7th', () => {
@@ -108,8 +116,8 @@ test('control pause chart: one point per morning (the calm one), hollow when hel
   const ctx = vm.createContext({ Date, Math, Number, Intl });
   vm.runInContext(`${coreCode}\n${cpCode}
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const S = { readings: [] };
-    ${line('const cpResults')}\n${lift('function lineChart')}\n${lift('function cpTrendHtml')}\nglobalThis.api = { S, cpTrendHtml };`, ctx);
+    const S = { readings: [], sessions: [] };
+    ${line('const cpResults')}\n${line('const cpAnyTimeOf')}\n${lift('function lineChart')}\n${lift('function cpTrendHtml')}\nglobalThis.api = { S, cpTrendHtml };`, ctx);
   const { S, cpTrendHtml } = ctx.api;
   assert.equal(cpTrendHtml(now), '', 'nothing before the first one');
   const morning = (d, s, calm, h = 7) => ({ t: now - d * DAYMS - (12 - h) * 3600e3, type: 'morning', cp: { s, calm } });
@@ -124,4 +132,41 @@ test('control pause chart: one point per morning (the calm one), hollow when hel
   assert.match(h, /Usually about \d+ s · latest 21 s/);
   assert.match(h, /<path class="avg"/, 'the usual line');
   assert.match(h, /<span><i style="background:var\(--accent\);height:3px"><\/i>your usual<\/span>/);
+});
+
+test('control pause any time: faint marks on the chart, never counted in the usual value; read back from files', () => {
+  const DAYMS = 86400000, now = Date.UTC(2026, 10, 28, 12);
+  const ctx = vm.createContext({ Date, Math, Number, Intl });
+  vm.runInContext(`${coreCode}\n${cpCode}
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const S = { readings: [], sessions: [] };
+    ${line('const cpResults')}\n${line('const cpAnyTimeOf')}\n${lift('function lineChart')}\n${lift('function cpTrendHtml')}
+    const num = v => fin(v) ? v : null, str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+    ${lift('function cleanCpIn')}\n${lift('function cleanSessionIn')}
+    globalThis.api = { S, cpTrendHtml, cleanSessionIn };`, ctx);
+  const { S, cpTrendHtml, cleanSessionIn } = ctx.api;
+  // any-time pauses only: the chart appears, faint, with no usual value or line
+  S.sessions.push({ t: now - 2 * DAYMS, kind: 'cp', cp: { t: now - 2 * DAYMS, s: 25, calm: true } },
+    { t: now - DAYMS, kind: 'breath', cpBefore: { t: now - DAYMS, s: 20, calm: true }, cpAfter: { t: now - DAYMS + 700e3, s: 26, calm: true } },
+    { t: now - 3 * DAYMS, kind: 'meditation' });
+  let h = cpTrendHtml(now);
+  assert.equal((h.match(/class="pt faint"/g) || []).length, 3, 'on demand, before and after');
+  assert.equal((h.match(/<circle class="pt"|class="pt hollow"/g) || []).length, 0);
+  assert.match(h, /Morning results appear here once you add a control pause after the morning reading/);
+  assert.match(h, /any time \(not counted\)/);
+  // seven calm mornings: the usual value comes from them alone, whatever the any-time ones were
+  for (let d = 7; d >= 1; d--) S.readings.push({ t: now - d * DAYMS - 5 * 3600e3, type: 'morning', cp: { s: 20, calm: true } });
+  S.sessions.push({ t: now - 4 * DAYMS, kind: 'cp', cp: { t: now - 4 * DAYMS, s: 90, calm: true } });
+  h = cpTrendHtml(now);
+  assert.match(h, /Usually about 20 s · latest 20 s \(\+0 s\)/, 'any-time results never move it');
+  assert.equal((h.match(/class="pt faint"/g) || []).length, 4);
+  // files: an any-time entry comes back only when well-formed; a session's pauses only as a pair from "before"
+  const f = x => JSON.parse(JSON.stringify(cleanSessionIn(x) ?? null));
+  assert.deepEqual(f({ id: 'c1', t: 100, kind: 'cp', cp: { t: 100, s: 30, calm: true } }), { id: 'c1', t: 100, kind: 'cp', dur: 0, cp: { t: 100, s: 30, calm: true, capped: false } });
+  assert.equal(f({ t: 100, kind: 'cp', cp: { s: 2, calm: true } }), null);
+  assert.equal(f({ t: 100, kind: 'cp' }), null);
+  const b = f({ t: 100, kind: 'breath', pace: 6, cpBefore: { s: 20, calm: true }, cpAfter: { s: 26, calm: false } });
+  assert.deepEqual([b.cpBefore.s, b.cpAfter.s, b.cpAfter.calm], [20, 26, false]);
+  assert.ok(!('cpAfter' in f({ t: 100, kind: 'breath', pace: 6, cpAfter: { s: 26, calm: true } })), 'no "after" without a "before"');
+  assert.ok(!('cpBefore' in f({ t: 100, kind: 'breath', pace: 6 })), 'sessions from before 1.0.3 import as they were');
 });

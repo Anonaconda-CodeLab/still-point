@@ -373,3 +373,8 @@ html:not(.native) .native-only{display:none}   /* the Android app only (beats a.
 .cp-guide span{padding:5px 0;border-radius:6px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--muted)}
 .cp-guide span.on{background:var(--accent);color:var(--accent-fg);font-weight:500}
 .chart .pt.hollow{fill:var(--surface);stroke:var(--fg);stroke-width:1.5}
+
+/* control pause: the "after the morning reading" switch sits under the main one; any-time results are faint marks */
+.switch.sub-switch{margin-left:28px}
+.chart .pt.faint{fill:var(--muted);opacity:.55;stroke:none}
+.legend .faint-key{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);opacity:.55}
