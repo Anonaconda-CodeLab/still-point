@@ -17,7 +17,7 @@ class El {
   addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
   append(...k) { for (const x of k) this.children.push(typeof x === 'string' ? { text: x } : x); }
   replaceChildren(...k) { this.children = []; this.append(...k); }
-  focus() { this.focused = true; }
+  focus() { this.focused = true; El.active = this; }
   click() { if (this.disabled) return; for (const f of this.on.click || []) f({ target: this }); }   // as a browser: a disabled button takes no clicks
   get textContent() { return this.children.map(c => c instanceof El ? c.textContent : c.text).join(''); }
   all() { return this.children.filter(c => c instanceof El).flatMap(c => [c, ...c.all()]); }
@@ -51,7 +51,12 @@ function page() {
     holdButton: () => P.root.all().find(e => e.className === 'ctp-hold'),
     nowMs: () => clk.t * 1000,
     hide() { document.visibilityState = 'hidden'; for (const f of docOn.visibilitychange || []) f(); },
-    key(type, code = 'Enter') { for (const f of [...(docOn[type] || [])]) f({ type, code, key: code, repeat: false }); },
+    // { repeat } marks a held key's repeat; { act } also does what a browser does with an unrefused Enter: clicks the focused button
+    key(type, code = 'Enter', { repeat = false, act = false } = {}) {
+      let refused = false; const e = { type, code, key: code, repeat, preventDefault() { refused = true; }, stopPropagation() {} };
+      for (const f of [...(docOn[type] || [])]) f(e);
+      if (act && type === 'keydown' && code === 'Enter' && !refused && El.active && El.active.tagName === 'BUTTON' && P.root.all().includes(El.active)) El.active.click();
+    },
     blur() { for (const f of [...(winOn.blur || [])]) f({ type: 'blur' }); },
     listeners: () => [...Object.values(docOn), ...Object.values(winOn)].reduce((n, a) => n + a.length, 0)
   };
@@ -257,4 +262,16 @@ test('screens: a key let go outside the page (Ctrl+L, another window) can\'t kee
   P.button('Yes, calm').click();
   assert.deepEqual([log.results.length, log.results[0].seconds], [1, 20]);
   assert.equal(P.listeners(), 0, 'the window listener goes too');
+});
+
+test('screens: Enter still held when the window loses the focus can\'t answer by repeating; a fresh press can (CodeRabbit, PR #2)', () => {
+  const { P, log } = run();
+  P.button('Start').click(); P.wait(20); P.key('keydown'); P.holdButton().click();
+  P.wait(0.2); P.blur();               // Enter still held, the window loses the focus, then gets it back
+  P.wait(0.7); assert.equal(P.button('Yes, calm').disabled, false, 'the answers wake (Enter may have been let go outside)');
+  P.key('keydown', 'Enter', { repeat: true, act: true }); P.key('keydown', 'Enter', { repeat: true, act: true });
+  assert.equal(log.results.length, 0, 'a held Enter\'s repeats record nothing');
+  P.key('keyup'); P.key('keydown', 'Enter', { act: true });   // let go, pressed again: that's an answer
+  assert.deepEqual([log.results.length, log.results[0].calm], [1, true]);
+  assert.equal(P.listeners(), 0);
 });

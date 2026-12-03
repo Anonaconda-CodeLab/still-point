@@ -1348,7 +1348,11 @@ const ControlPause = (() => {
     const onKeyDown = e => { heldKeys.add(e.code || e.key); }, onKeyUp = e => { heldKeys.delete(e.code || e.key); };
     // a key let go while the page doesn't have the focus (Ctrl+L to the address bar, another window) never sends its
     // keyup here: when the window loses the focus, forget the held keys, so they can't keep the answers asleep
+    // (a key still held then may be let go after the focus is back: its repeats are refused below, so only a fresh press counts)
     const onBlur = () => { heldKeys.clear(); if (onWakeKey) onWakeKey(); };
+    // on the answer screen, a repeat of a held key (Enter on the focused button would click it) is refused until it's answered
+    const onRepeat = e => { if (e.repeat) { e.preventDefault(); e.stopPropagation(); } };
+    const repeatOff = () => document.removeEventListener('keydown', onRepeat, true);
     const keysOff = () => {
       document.removeEventListener('keydown', onKeyDown, true); document.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('blur', onBlur);
@@ -1359,7 +1363,7 @@ const ControlPause = (() => {
     const skipBtn = () => btn(TEXT.skip, 'ghost', cancel);
     const endHold = () => { holding = false; clearTimeout(capTimer); capTimer = null; document.removeEventListener('visibilitychange', onHide); o.onHold && o.onHold(false); };
     function onHide() { if (holding && document.visibilityState === 'hidden') { endHold(); clock.stop(); keysOff(); interrupted(); } }
-    function cancel() { if (done) return; if (holding) { endHold(); clock.stop(); } keysOff(); done = true; o.onCancel && o.onCancel(); }
+    function cancel() { if (done) return; if (holding) { endHold(); clock.stop(); } keysOff(); repeatOff(); done = true; o.onCancel && o.onCancel(); }
     function safety() {
       screen(el('h2', {}, TEXT.safetyTitle), el('ul', { class: 'ctp-safety' }, ...TEXT.safety.map(t => el('li', {}, t))),
         el('div', { class: 'ctp-acts' }, btn(TEXT.understand, 'primary', () => { o.onAck && o.onAck(); before(); }, true), skipBtn()));
@@ -1404,16 +1408,17 @@ const ControlPause = (() => {
     }
     /* The answer only counts from a fresh press. The buttons start disabled (a disabled button takes no clicks, including
        the click a double tap's second tap or a held Enter key would send), and wake ANSWER_WAIT_MS after every key held
-       from the Stop press is let go. Only then does "Yes, calm" get the focus. */
+       from the Stop press is let go. Only then does "Yes, calm" get the focus. A key's repeats never count (onRepeat). */
     function after(r) {
       let ready = false, wake = null;
-      const answer = calm => { if (done || !ready) return; done = true; keysOff(); clearTimeout(wake); o.onResult && o.onResult({ startedAt, seconds: r.seconds, calm, capped: r.capped }); };
+      const answer = calm => { if (done || !ready) return; done = true; keysOff(); repeatOff(); clearTimeout(wake); o.onResult && o.onResult({ startedAt, seconds: r.seconds, calm, capped: r.capped }); };
       const yes = btn(TEXT.yes, 'primary', () => answer(true)), no = btn(TEXT.no, '', () => answer(false));
       yes.disabled = no.disabled = true;
       const arm = () => {
         clearTimeout(wake);
         wake = setTimeout(() => { if (heldKeys.size) return; ready = true; yes.disabled = no.disabled = false; keysOff(); yes.focus(); }, ANSWER_WAIT_MS);
       };
+      document.addEventListener('keydown', onRepeat, true);
       onWakeKey = arm; document.addEventListener('keyup', arm, true);   // a held key: wait for it to be let go, then the pause
       screen(el('p', { class: 'ctp-lead' }, TEXT.release),
         el('div', { class: 'ctp-time', translate: 'no' }, TEXT.seconds(r.seconds)),
