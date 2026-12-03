@@ -24,14 +24,18 @@ class El {
   querySelector(sel) { const a = /^\[([\w-]+)\]$/.exec(sel); return this.all().find(e => a && a[1] in e.attrs) || null; }
 }
 function page() {
-  const clk = { t: 0 }, timers = [], docOn = {};
+  const clk = { t: 0 }, timers = [], docOn = {}, winOn = {};
   const document = {
     visibilityState: 'visible', createElement: t => new El(t),
     addEventListener: (t, f) => { (docOn[t] = docOn[t] || []).push(f); },
     removeEventListener: (t, f) => { docOn[t] = (docOn[t] || []).filter(x => x !== f); }
   };
+  const window = {
+    addEventListener: (t, f) => { (winOn[t] = winOn[t] || []).push(f); },
+    removeEventListener: (t, f) => { winOn[t] = (winOn[t] || []).filter(x => x !== f); }
+  };
   const ctx = {
-    document, Date, Math, Number, Object, Infinity,
+    document, window, Date, Math, Number, Object, Infinity,
     performance: { now: () => clk.t * 1000 },
     setTimeout: (f, ms) => { const x = { at: clk.t + ms / 1000, f }; timers.push(x); return x; },
     clearTimeout: x => { const i = timers.indexOf(x); if (i >= 0) timers.splice(i, 1); }
@@ -48,7 +52,8 @@ function page() {
     nowMs: () => clk.t * 1000,
     hide() { document.visibilityState = 'hidden'; for (const f of docOn.visibilitychange || []) f(); },
     key(type, code = 'Enter') { for (const f of [...(docOn[type] || [])]) f({ type, code, key: code, repeat: false }); },
-    listeners: () => Object.values(docOn).reduce((n, a) => n + a.length, 0)
+    blur() { for (const f of [...(winOn.blur || [])]) f({ type: 'blur' }); },
+    listeners: () => [...Object.values(docOn), ...Object.values(winOn)].reduce((n, a) => n + a.length, 0)
   };
   return P;
 }
@@ -239,4 +244,17 @@ test('screens: only a fresh press answers; a double tap or a held key can\'t ans
   ({ P, log } = run());
   P.button('Start').click(); P.wait(5); P.hide(); P.button('Skip today').click();
   assert.equal(P.listeners(), 0);
+});
+
+test('screens: a key let go outside the page (Ctrl+L, another window) can\'t keep the answers asleep (CodeRabbit, PR #2)', () => {
+  const { P, log } = run();
+  P.button('Start').click(); P.wait(20); P.key('keydown', 'ControlLeft'); P.holdButton().click();
+  P.wait(2);
+  assert.equal(P.button('Yes, calm').disabled, true, 'Ctrl still held as far as the page knows');
+  P.blur();   // focus to the address bar: Ctrl's keyup goes there, not to the page
+  P.wait(0.3); assert.equal(P.button('Yes, calm').disabled, true, 'the usual pause still applies');
+  P.wait(0.4); assert.equal(P.button('Yes, calm').disabled, false);
+  P.button('Yes, calm').click();
+  assert.deepEqual([log.results.length, log.results[0].seconds], [1, 20]);
+  assert.equal(P.listeners(), 0, 'the window listener goes too');
 });

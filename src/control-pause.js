@@ -109,8 +109,12 @@ const ControlPause = (() => {
     // keys held down from the Stop press (Enter repeats while held): each tracked from the start of the hold until let go
     const heldKeys = new Set(); let onWakeKey = null;
     const onKeyDown = e => { heldKeys.add(e.code || e.key); }, onKeyUp = e => { heldKeys.delete(e.code || e.key); };
+    // a key let go while the page doesn't have the focus (Ctrl+L to the address bar, another window) never sends its
+    // keyup here: when the window loses the focus, forget the held keys, so they can't keep the answers asleep
+    const onBlur = () => { heldKeys.clear(); if (onWakeKey) onWakeKey(); };
     const keysOff = () => {
       document.removeEventListener('keydown', onKeyDown, true); document.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onBlur);
       if (onWakeKey) document.removeEventListener('keyup', onWakeKey, true); onWakeKey = null;
     };
     const screen = (...kids) => { root.replaceChildren(el('div', { class: 'ctp' }, ...kids)); const f = root.querySelector('[data-focus]'); if (f) f.focus(); };
@@ -136,6 +140,7 @@ const ControlPause = (() => {
       startedAt = Date.now(); clock.start(); holding = true; heldKeys.clear();
       document.addEventListener('visibilitychange', onHide);
       document.addEventListener('keydown', onKeyDown, true); document.addEventListener('keyup', onKeyUp, true);
+      window.addEventListener('blur', onBlur);
       o.onHold && o.onHold(true);
       const stopBtn = el('button', { type: 'button', class: 'ctp-hold', 'aria-label': TEXT.holdLabel, 'data-focus': '', onclick: stop },
         el('span', { class: 'ctp-circle', 'aria-hidden': 'true' }),
