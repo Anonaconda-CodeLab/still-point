@@ -47,7 +47,7 @@ function page() {
     holdButton: () => P.root.all().find(e => e.className === 'ctp-hold'),
     nowMs: () => clk.t * 1000,
     hide() { document.visibilityState = 'hidden'; for (const f of docOn.visibilitychange || []) f(); },
-    key(type) { for (const f of [...(docOn[type] || [])]) f({ type, repeat: false }); },
+    key(type, code = 'Enter') { for (const f of [...(docOn[type] || [])]) f({ type, code, key: code, repeat: false }); },
     listeners: () => Object.values(docOn).reduce((n, a) => n + a.length, 0)
   };
   return P;
@@ -197,8 +197,9 @@ test('module: self-contained (no imports, storage, network or app globals) and b
 
 test('screens: the 2-minute stop is marked as such even when the hold\'s clock reads a moment less (CodeRabbit, PR #2)', () => {
   const P = page(), got = [];
-  P.CP.mount(P.root, { now: () => P.nowMs() - 20, onResult: r => got.push(r) });   // the clock 20 ms behind the timer
-  P.button('Start').click(); P.wait(121);
+  let lag = 0;   // the hold's clock falls 20 ms behind the timer once the hold has started
+  P.CP.mount(P.root, { now: () => P.nowMs() - lag, onResult: r => got.push(r) });
+  P.button('Start').click(); lag = 20; P.wait(121);
   assert.match(P.text(), /120 s[\s\S]*Stopped at 2 minutes\./);
   P.wait(0.7); P.button('Yes, calm').click();
   assert.deepEqual([got[0].seconds, got[0].capped], [120, true]);
@@ -227,6 +228,8 @@ test('screens: only a fresh press answers; a double tap or a held key can\'t ans
   P.button('Start').click(); P.wait(30); P.key('keydown'); P.holdButton().click();
   P.wait(3); yes().click();
   assert.equal(yes().disabled, true); assert.equal(log.results.length, 0, 'still held after 3 s: nothing');
+  P.key('keydown', 'ShiftLeft'); P.key('keyup', 'ShiftLeft'); P.wait(1);
+  assert.equal(yes().disabled, true, 'another key let go while Enter is still held: still asleep');
   P.key('keyup'); P.wait(0.3); yes().click();
   assert.equal(log.results.length, 0, 'just let go: still asleep');
   P.wait(0.4); yes().click();

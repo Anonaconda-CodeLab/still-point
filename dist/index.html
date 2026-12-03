@@ -1343,9 +1343,9 @@ const ControlPause = (() => {
   function mount(root, o = {}) {
     const now = o.now || (() => performance.now()), clock = createHold(now);
     let capTimer = null, holding = false, startedAt = 0, done = false;
-    // a key held down from the Stop press (Enter repeats while held): tracked from the start of the hold until let go
-    let keyHeld = false, onWakeKey = null;
-    const onKeyDown = () => { keyHeld = true; }, onKeyUp = () => { keyHeld = false; };
+    // keys held down from the Stop press (Enter repeats while held): each tracked from the start of the hold until let go
+    const heldKeys = new Set(); let onWakeKey = null;
+    const onKeyDown = e => { heldKeys.add(e.code || e.key); }, onKeyUp = e => { heldKeys.delete(e.code || e.key); };
     const keysOff = () => {
       document.removeEventListener('keydown', onKeyDown, true); document.removeEventListener('keyup', onKeyUp, true);
       if (onWakeKey) document.removeEventListener('keyup', onWakeKey, true); onWakeKey = null;
@@ -1370,7 +1370,7 @@ const ControlPause = (() => {
     }
     function hold() {
       // the whole screen is the Stop button; nothing counts on it, so nothing invites holding longer
-      startedAt = Date.now(); clock.start(); holding = true; keyHeld = false;
+      startedAt = Date.now(); clock.start(); holding = true; heldKeys.clear();
       document.addEventListener('visibilitychange', onHide);
       document.addEventListener('keydown', onKeyDown, true); document.addEventListener('keyup', onKeyUp, true);
       o.onHold && o.onHold(true);
@@ -1398,7 +1398,7 @@ const ControlPause = (() => {
         el('div', { class: 'ctp-acts' }, btn(TEXT.again, 'primary', before, true), skipBtn()));
     }
     /* The answer only counts from a fresh press. The buttons start disabled (a disabled button takes no clicks, including
-       the click a double tap's second tap or a held Enter key would send), and wake ANSWER_WAIT_MS after any key held
+       the click a double tap's second tap or a held Enter key would send), and wake ANSWER_WAIT_MS after every key held
        from the Stop press is let go. Only then does "Yes, calm" get the focus. */
     function after(r) {
       let ready = false, wake = null;
@@ -1407,7 +1407,7 @@ const ControlPause = (() => {
       yes.disabled = no.disabled = true;
       const arm = () => {
         clearTimeout(wake);
-        wake = setTimeout(() => { if (keyHeld) return; ready = true; yes.disabled = no.disabled = false; keysOff(); yes.focus(); }, ANSWER_WAIT_MS);
+        wake = setTimeout(() => { if (heldKeys.size) return; ready = true; yes.disabled = no.disabled = false; keysOff(); yes.focus(); }, ANSWER_WAIT_MS);
       };
       onWakeKey = arm; document.addEventListener('keyup', arm, true);   // a held key: wait for it to be let go, then the pause
       screen(el('p', { class: 'ctp-lead' }, TEXT.release),
