@@ -18,7 +18,7 @@ class El {
   append(...k) { for (const x of k) this.children.push(typeof x === 'string' ? { text: x } : x); }
   replaceChildren(...k) { this.children = []; this.append(...k); }
   focus() { this.focused = true; }
-  click() { for (const f of this.on.click || []) f({ target: this }); }
+  click() { if (this.disabled) return; for (const f of this.on.click || []) f({ target: this }); }   // as a browser: a disabled button takes no clicks
   get textContent() { return this.children.map(c => c instanceof El ? c.textContent : c.text).join(''); }
   all() { return this.children.filter(c => c instanceof El).flatMap(c => [c, ...c.all()]); }
   querySelector(sel) { const a = /^\[([\w-]+)\]$/.exec(sel); return this.all().find(e => a && a[1] in e.attrs) || null; }
@@ -45,7 +45,10 @@ function page() {
     text: () => P.root.textContent,
     button: label => { const b = P.root.all().find(e => e.tagName === 'BUTTON' && e.textContent === label); assert.ok(b, 'button: ' + label + ' in ' + P.text()); return b; },
     holdButton: () => P.root.all().find(e => e.className === 'ctp-hold'),
-    hide() { document.visibilityState = 'hidden'; for (const f of docOn.visibilitychange || []) f(); }
+    nowMs: () => clk.t * 1000,
+    hide() { document.visibilityState = 'hidden'; for (const f of docOn.visibilitychange || []) f(); },
+    key(type) { for (const f of [...(docOn[type] || [])]) f({ type, repeat: false }); },
+    listeners: () => Object.values(docOn).reduce((n, a) => n + a.length, 0)
   };
   return P;
 }
@@ -135,7 +138,9 @@ test('screens: the hold shows no seconds; the whole screen is the Stop button; t
   P.wait(5.4); stop.click();
   assert.deepEqual(log.holds, [true, false]);
   assert.match(P.text(), /Release your nose[\s\S]*25 s[\s\S]*Was your first breath in calm\?/);
-  P.button('No, I needed a big breath').click();
+  P.button('Yes, calm').click(); P.button('No, I needed a big breath').click();
+  assert.equal(log.results.length, 0, 'not straight after Stop: a second tap of a double tap lands here');
+  P.wait(0.7); P.button('No, I needed a big breath').click();
   assert.equal(log.results.length, 1);
   const r = log.results[0];
   assert.deepEqual([r.seconds, r.calm, r.capped], [25, false, false]);
@@ -149,7 +154,7 @@ test('screens: a mis-tap under 3 s saves nothing and offers to try again', () =>
   P.button('Start').click(); P.wait(1.2); P.holdButton().click();
   assert.match(P.text(), /^Too short to count\. Try again\?/);
   assert.equal(log.results.length, 0);
-  P.button('Try again').click(); P.button('Start').click(); P.wait(18); P.holdButton().click(); P.button('Yes, calm').click();
+  P.button('Try again').click(); P.button('Start').click(); P.wait(18); P.holdButton().click(); P.wait(0.7); P.button('Yes, calm').click();
   assert.deepEqual([log.results[0].seconds, log.results[0].calm], [18, true]);
 });
 
@@ -158,7 +163,7 @@ test('screens: at 2 minutes the hold stops by itself with a soft tone, marked as
   P.button('Start').click(); P.wait(119); assert.equal(log.tones, 0); P.wait(2);
   assert.equal(log.tones, 1);
   assert.match(P.text(), /120 s[\s\S]*Stopped at 2 minutes\./);
-  P.button('Yes, calm').click();
+  P.wait(0.7); P.button('Yes, calm').click();
   assert.deepEqual([log.results[0].seconds, log.results[0].capped], [120, true]);
   assert.equal(P.timers.length, 0, 'no timer left behind');
 });
@@ -188,4 +193,47 @@ test('module: self-contained (no imports, storage, network or app globals) and b
   for (const m of body.matchAll(/class: '([^']+)'/g)) for (const c of m[1].split(' ')) assert.ok(c === 'ctp' || c.startsWith('ctp-') || c === 'btn' || c === 'primary' || c === 'ghost' || c === '', 'own prefix: ' + c);
   assert.ok(distHtml().includes(code.trim()), 'the page carries the file as it is');
   assert.ok(distHtml().includes(readFileSync(new URL('../src/control-pause.css', import.meta.url), 'utf8').trim()), 'and its styles');
+});
+
+test('screens: the 2-minute stop is marked as such even when the hold\'s clock reads a moment less (CodeRabbit, PR #2)', () => {
+  const P = page(), got = [];
+  P.CP.mount(P.root, { now: () => P.nowMs() - 20, onResult: r => got.push(r) });   // the clock 20 ms behind the timer
+  P.button('Start').click(); P.wait(121);
+  assert.match(P.text(), /120 s[\s\S]*Stopped at 2 minutes\./);
+  P.wait(0.7); P.button('Yes, calm').click();
+  assert.deepEqual([got[0].seconds, got[0].capped], [120, true]);
+  // a tap just before 2 minutes is a tap: not marked
+  const Q = page(), got2 = [];
+  Q.CP.mount(Q.root, { onResult: r => got2.push(r) });
+  Q.button('Start').click(); Q.wait(119.7); Q.holdButton().click(); Q.wait(0.7); Q.button('Yes, calm').click();
+  assert.deepEqual([got2[0].seconds, got2[0].capped], [120, false]);
+});
+
+test('screens: only a fresh press answers; a double tap or a held key can\'t answer "calm" for you (CodeRabbit, PR #2)', () => {
+  // a double tap: the second tap lands on the answer screen and finds the buttons asleep
+  let { P, log } = run();
+  P.button('Start').click(); P.wait(25); P.holdButton().click();
+  const yes = () => P.button('Yes, calm');
+  assert.equal(yes().disabled, true); assert.equal(yes().focused, false, 'no focus yet, so Enter has nothing to press');
+  yes().click(); P.wait(0.3); yes().click();
+  assert.equal(log.results.length, 0);
+  P.wait(0.4);
+  assert.equal(yes().disabled, false); assert.equal(yes().focused, true, 'awake, and "Yes, calm" has the focus');
+  P.button('No, I needed a big breath').click();
+  assert.deepEqual([log.results.length, log.results[0].calm], [1, false]);
+  assert.equal(P.listeners(), 0, 'no listeners left behind');
+  // a held Enter key: Stop on its first press, then repeats; the buttons stay asleep until it is let go, then the pause
+  ({ P, log } = run());
+  P.button('Start').click(); P.wait(30); P.key('keydown'); P.holdButton().click();
+  P.wait(3); yes().click();
+  assert.equal(yes().disabled, true); assert.equal(log.results.length, 0, 'still held after 3 s: nothing');
+  P.key('keyup'); P.wait(0.3); yes().click();
+  assert.equal(log.results.length, 0, 'just let go: still asleep');
+  P.wait(0.4); yes().click();
+  assert.deepEqual([log.results.length, log.results[0].calm, log.results[0].seconds], [1, true, 30]);
+  assert.equal(P.listeners(), 0);
+  // interrupted or skipped: nothing left listening either
+  ({ P, log } = run());
+  P.button('Start').click(); P.wait(5); P.hide(); P.button('Skip today').click();
+  assert.equal(P.listeners(), 0);
 });

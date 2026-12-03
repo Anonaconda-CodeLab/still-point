@@ -1254,6 +1254,8 @@ The Apache Software Foundation (http://www.apache.org/).</pre><a class="lic-top"
 const ControlPause = (() => {
   'use strict';
   const MIN_S = 3, CAP_S = 120, USUAL_N = 7;
+  // the answer buttons wake this long after the Stop press is fully let go, so a double tap can't answer for you
+  const ANSWER_WAIT_MS = 600;
 
   /* ---------- pure helpers (tested) ---------- */
   // the training guide's bands, in seconds: [from, to, label]; 40 s is the guide's advanced training target
@@ -1341,12 +1343,19 @@ const ControlPause = (() => {
   function mount(root, o = {}) {
     const now = o.now || (() => performance.now()), clock = createHold(now);
     let capTimer = null, holding = false, startedAt = 0, done = false;
+    // a key held down from the Stop press (Enter repeats while held): tracked from the start of the hold until let go
+    let keyHeld = false, onWakeKey = null;
+    const onKeyDown = () => { keyHeld = true; }, onKeyUp = () => { keyHeld = false; };
+    const keysOff = () => {
+      document.removeEventListener('keydown', onKeyDown, true); document.removeEventListener('keyup', onKeyUp, true);
+      if (onWakeKey) document.removeEventListener('keyup', onWakeKey, true); onWakeKey = null;
+    };
     const screen = (...kids) => { root.replaceChildren(el('div', { class: 'ctp' }, ...kids)); const f = root.querySelector('[data-focus]'); if (f) f.focus(); };
     const btn = (label, cls, fn, focus) => el('button', Object.assign({ type: 'button', class: 'btn ' + cls, onclick: fn }, focus ? { 'data-focus': '' } : {}), label);
     const skipBtn = () => btn(TEXT.skip, 'ghost', cancel);
     const endHold = () => { holding = false; clearTimeout(capTimer); capTimer = null; document.removeEventListener('visibilitychange', onHide); o.onHold && o.onHold(false); };
-    function onHide() { if (holding && document.visibilityState === 'hidden') { endHold(); clock.stop(); interrupted(); } }
-    function cancel() { if (done) return; if (holding) { endHold(); clock.stop(); } done = true; o.onCancel && o.onCancel(); }
+    function onHide() { if (holding && document.visibilityState === 'hidden') { endHold(); clock.stop(); keysOff(); interrupted(); } }
+    function cancel() { if (done) return; if (holding) { endHold(); clock.stop(); } keysOff(); done = true; o.onCancel && o.onCancel(); }
     function safety() {
       screen(el('h2', {}, TEXT.safetyTitle), el('ul', { class: 'ctp-safety' }, ...TEXT.safety.map(t => el('li', {}, t))),
         el('div', { class: 'ctp-acts' }, btn(TEXT.understand, 'primary', () => { o.onAck && o.onAck(); before(); }, true), skipBtn()));
@@ -1361,20 +1370,23 @@ const ControlPause = (() => {
     }
     function hold() {
       // the whole screen is the Stop button; nothing counts on it, so nothing invites holding longer
-      startedAt = Date.now(); clock.start(); holding = true;
+      startedAt = Date.now(); clock.start(); holding = true; keyHeld = false;
       document.addEventListener('visibilitychange', onHide);
+      document.addEventListener('keydown', onKeyDown, true); document.addEventListener('keyup', onKeyUp, true);
       o.onHold && o.onHold(true);
       const stopBtn = el('button', { type: 'button', class: 'ctp-hold', 'aria-label': TEXT.holdLabel, 'data-focus': '', onclick: stop },
         el('span', { class: 'ctp-circle', 'aria-hidden': 'true' }),
         el('span', { class: 'ctp-hold-main' }, TEXT.holdMain), el('span', { class: 'ctp-hold-sub' }, TEXT.holdSub));
       screen(stopBtn);
-      capTimer = setTimeout(() => { if (holding) { o.tone && o.tone(); stop(); } }, CAP_S * 1000);
+      // the timer and the hold's clock are different clocks: the timer's stop is the 2-minute stop, whatever the clock says
+      capTimer = setTimeout(() => { if (holding) { o.tone && o.tone(); stop(true); } }, CAP_S * 1000);
     }
-    function stop() {
+    function stop(auto) {   // auto === true only from the 2-minute timer (a tap passes its click event)
       if (!holding) return;
       endHold();
       const r = clock.stop();
-      if (r.status === 'short') return short();
+      if (auto === true) Object.assign(r, { status: 'done', seconds: CAP_S, capped: true });
+      if (r.status === 'short') { keysOff(); return short(); }
       after(r);
     }
     function short() {
@@ -1385,13 +1397,25 @@ const ControlPause = (() => {
       screen(el('h2', {}, TEXT.title), el('p', { class: 'ctp-lead' }, TEXT.interrupted),
         el('div', { class: 'ctp-acts' }, btn(TEXT.again, 'primary', before, true), skipBtn()));
     }
+    /* The answer only counts from a fresh press. The buttons start disabled (a disabled button takes no clicks, including
+       the click a double tap's second tap or a held Enter key would send), and wake ANSWER_WAIT_MS after any key held
+       from the Stop press is let go. Only then does "Yes, calm" get the focus. */
     function after(r) {
-      const answer = calm => { if (done) return; done = true; o.onResult && o.onResult({ startedAt, seconds: r.seconds, calm, capped: r.capped }); };
+      let ready = false, wake = null;
+      const answer = calm => { if (done || !ready) return; done = true; keysOff(); clearTimeout(wake); o.onResult && o.onResult({ startedAt, seconds: r.seconds, calm, capped: r.capped }); };
+      const yes = btn(TEXT.yes, 'primary', () => answer(true)), no = btn(TEXT.no, '', () => answer(false));
+      yes.disabled = no.disabled = true;
+      const arm = () => {
+        clearTimeout(wake);
+        wake = setTimeout(() => { if (keyHeld) return; ready = true; yes.disabled = no.disabled = false; keysOff(); yes.focus(); }, ANSWER_WAIT_MS);
+      };
+      onWakeKey = arm; document.addEventListener('keyup', arm, true);   // a held key: wait for it to be let go, then the pause
       screen(el('p', { class: 'ctp-lead' }, TEXT.release),
         el('div', { class: 'ctp-time', translate: 'no' }, TEXT.seconds(r.seconds)),
         r.capped ? el('p', { class: 'ctp-fine' }, TEXT.capped) : null,
         el('h2', {}, TEXT.calmQ), el('p', { class: 'ctp-fine' }, TEXT.calmHint),
-        el('div', { class: 'ctp-acts' }, btn(TEXT.yes, 'primary', () => answer(true), true), btn(TEXT.no, '', () => answer(false))));
+        el('div', { class: 'ctp-acts' }, yes, no));
+      arm();
     }
     if (o.ack === false) safety(); else before();
     return { cancel };
